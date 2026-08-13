@@ -2,24 +2,25 @@ from __future__ import annotations
 
 from fastapi import HTTPException
 from langchain_core.messages import HumanMessage, SystemMessage
-from pydantic import ValidationError
 
-from app.llm.client import get_llm
-from app.llm.extract import _coerce_json
-from app.llm.prompts import TRANSLATE_SYSTEM, TRANSLATE_USER
+from app.llm.json_invoke import invoke_json
+from app.llm.load_prompts import load_prompt
+from app.llm.extract import coerce_extracted
 from app.schemas import CVData
 
 
 def translate_cv(cv: CVData, target: str) -> CVData:
-    llm = get_llm(json_mode=True)
-    lang = "English" if target == "en" else "español de España"
+    prompt = load_prompt("translate")
+    lang = "inglés" if target == "en" else "español"
     messages = [
-        SystemMessage(content=TRANSLATE_SYSTEM),
-        HumanMessage(content=TRANSLATE_USER.format(target=lang, cv_json=cv.model_dump_json(indent=2))),
+        SystemMessage(content=prompt.system),
+        HumanMessage(content=prompt.user.format(target=lang, cv_json=cv.model_dump_json(indent=2))),
     ]
     try:
-        response = llm.invoke(messages)
-        payload = _coerce_json(str(response.content))
-        return CVData.model_validate(payload)
-    except (ValidationError, ValueError, Exception) as exc:
+        payload = coerce_extracted(invoke_json(messages))
+        result = CVData.model_validate(payload)
+        result.layout = cv.layout
+        result.personalInfo.foto = cv.personalInfo.foto
+        return result
+    except Exception as exc:
         raise HTTPException(status_code=502, detail=f"No se pudo traducir el CV ({exc}).") from exc

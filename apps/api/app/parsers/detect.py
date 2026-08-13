@@ -14,6 +14,16 @@ ALLOWED = {
     ".markdown": "md",
 }
 
+MIME_TO_KIND = {
+    "application/pdf": "pdf",
+    "application/x-pdf": "pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+    "application/zip": "",  # solo si el nombre acaba en .docx
+    "text/plain": "txt",
+    "text/markdown": "md",
+    "text/x-markdown": "md",
+}
+
 
 def extension_of(filename: str) -> str:
     name = (filename or "").lower()
@@ -23,9 +33,24 @@ def extension_of(filename: str) -> str:
     return ""
 
 
+def kind_of(filename: str, content_type: str | None) -> str:
+    ext = extension_of(filename)
+    if ext:
+        return ALLOWED[ext]
+    mime = (content_type or "").split(";")[0].strip().lower()
+    if mime in MIME_TO_KIND and MIME_TO_KIND[mime]:
+        return MIME_TO_KIND[mime]
+    return ""
+
+
 async def parse_upload(file: UploadFile) -> tuple[str, FormatSignals]:
-    ext = extension_of(file.filename or "")
-    if not ext:
+    if (file.filename or "").lower().endswith(".doc") and not (file.filename or "").lower().endswith(".docx"):
+        raise HTTPException(
+            status_code=400,
+            detail="El .doc antiguo no está soportado. Guárdalo como .docx o PDF.",
+        )
+    kind = kind_of(file.filename or "", file.content_type)
+    if not kind:
         raise HTTPException(
             status_code=400,
             detail="Formato no soportado. Usa PDF, DOCX, TXT o MD.",
@@ -40,7 +65,6 @@ async def parse_upload(file: UploadFile) -> tuple[str, FormatSignals]:
             detail=f"El archivo supera {settings.max_upload_mb} MB.",
         )
 
-    kind = ALLOWED[ext]
     if kind == "pdf":
         text, signals = parse_pdf(data)
     elif kind == "docx":

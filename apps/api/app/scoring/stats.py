@@ -4,7 +4,23 @@ import math
 import re
 
 from app.schemas import AnalysisStats, CVData, FormatSignals
-from app.scoring.skills import flatten_skills
+
+
+def flatten_skills(cv: CVData) -> list[str]:
+    h = cv.habilidades
+    seen: set[str] = set()
+    out: list[str] = []
+    for group in (h.languages, h.frameworks, h.databases, h.tools, h.practices):
+        for item in group:
+            key = item.strip()
+            if not key:
+                continue
+            low = key.lower()
+            if low in seen:
+                continue
+            seen.add(low)
+            out.append(key)
+    return out
 
 
 def draft_text(cv: CVData) -> str:
@@ -52,25 +68,4 @@ def compute_stats(cv: CVData, signals: FormatSignals | None = None) -> AnalysisS
     return AnalysisStats(words=words, pages=pages, keyword_density=density)
 
 
-def score_label(overall: int) -> str:
-    if overall >= 85:
-        return "Excelente"
-    if overall >= 75:
-        return "Bueno"
-    if overall >= 55:
-        return "Mejorable"
-    return "Crítico"
-
-
-def first_name(cv: CVData) -> str:
-    return (cv.personalInfo.nombre or "tú").strip().split(" ")[0]
-
-
-def fallback_summary(cv: CVData, overall: int, seniority: str) -> str:
-    name = first_name(cv)
-    label = score_label(overall).lower()
-    return (
-        f"Hola {name}, tu CV alcanza un {overall} sobre 100 en compatibilidad ATS "
-        f"({label}). Nivel estimado: {seniority or '—'}. "
-        "Revisa las mejoras de abajo; las de prioridad alta son las que más mueven la nota."
-    )
+__all__ = ["flatten_skills", "compute_stats", "draft_text"]

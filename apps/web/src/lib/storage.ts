@@ -21,7 +21,15 @@ export function saveDraft(cv: CVData): void {
 export function loadAnalysis(): AnalysisResult | null {
   try {
     const raw = localStorage.getItem(ANALYSIS_KEY);
-    return raw ? (JSON.parse(raw) as AnalysisResult) : null;
+    if (!raw) return null;
+    const data = JSON.parse(raw) as AnalysisResult;
+    if (!data?.cv || !data.score) return null;
+    return {
+      ...data,
+      cv: normalizeCV(data.cv),
+      improvements: data.improvements ?? [],
+      skills_detected: data.skills_detected ?? [],
+    };
   } catch {
     return null;
   }
@@ -42,7 +50,7 @@ export function saveFoto(dataUrl: string): void {
 }
 
 export function loadCvLang(): CvLang {
-  return localStorage.getItem(LANG_KEY) === "es" ? "es" : "en";
+  return localStorage.getItem(LANG_KEY) === "en" ? "en" : "es";
 }
 
 export function saveCvLang(lang: CvLang): void {

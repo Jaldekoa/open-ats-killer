@@ -158,6 +158,21 @@ class Improvement(BaseModel):
     items: list[str] = Field(default_factory=list)
 
 
+class LLMScoreResult(BaseModel):
+    """What the model must return when scoring. LangChain binds this schema."""
+
+    overall: int = Field(ge=0, le=100)
+    keywords: int = Field(ge=0, le=100)
+    format: int = Field(ge=0, le=100)
+    experience: int = Field(ge=0, le=100)
+    stack: int = Field(ge=0, le=100)
+    label: str = ""
+    summary: str = ""
+    seniority: str = ""
+    improvements: list[Improvement] = Field(default_factory=list)
+    skills_detected: list[str] = Field(default_factory=list)
+
+
 class AnalysisResult(BaseModel):
     cv: CVData
     score: ScoreBreakdown

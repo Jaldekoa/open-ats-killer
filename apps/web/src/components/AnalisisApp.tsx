@@ -31,7 +31,23 @@ export default function AnalisisApp() {
     return <div className="py-24 text-center text-sm text-muted">Cargando informe…</div>;
   }
 
-  const name = data.cv.personalInfo.nombre.split(" ")[0] || "tú";
+  const name = (data.cv.personalInfo?.nombre || "").trim().split(/\s+/)[0] || "tú";
+  const empty = !(data.cv.personalInfo?.nombre || "").trim() && data.cv.experiencia.length === 0;
+
+  if (empty) {
+    return (
+      <main className="mx-auto max-w-lg px-5 py-16 text-center">
+        <h1 className="text-xl font-semibold">No se pudo leer el CV</h1>
+        <p className="mt-3 text-sm text-muted">
+          El modelo no extrajo datos. Comprueba que el PDF tenga texto seleccionable (no sea un escaneo) y vuelve a
+          intentarlo.
+        </p>
+        <a href="/" className="mt-6 inline-block rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white">
+          Analizar otro CV
+        </a>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-10">

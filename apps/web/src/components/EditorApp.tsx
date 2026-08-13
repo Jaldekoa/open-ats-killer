@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { rescoreCV, translateCV } from "../lib/api";
 import { downloadMarkdown, downloadPDF } from "../lib/export";
-import { computeStats, localRescore } from "../lib/heuristics";
+import { computeStats } from "../lib/heuristics";
 import {
   loadAnalysis,
   loadCvLang,
@@ -16,35 +16,33 @@ import type { AnalysisResult, CVData, CvLang } from "../lib/types";
 import { emptyCV, normalizeCV } from "../lib/types";
 import CVPreview from "./CVPreview";
 import FieldPanel from "./FieldPanel";
+import Spinner from "./Spinner";
 
 function emptyAnalysis(cv: CVData): AnalysisResult {
-  return localRescore(
-    {
-      cv,
-      score: { overall: 0, keywords: 0, format: 0, experience: 0, stack: 0, label: "", summary: "" },
-      stats: { words: 0, pages: 1, keyword_density: 0 },
-      improvements: [],
-      seniority: "",
-      skills_detected: [],
-      format_signals: {
-        file_type: "edited",
-        page_count: 1,
-        has_tables: false,
-        has_images: false,
-        has_multi_column: false,
-        char_count: 0,
-        extraction_quality: "good",
-      },
-      model: "heuristics",
+  return {
+    cv,
+    score: { overall: 0, keywords: 0, format: 0, experience: 0, stack: 0, label: "", summary: "" },
+    stats: computeStats(cv),
+    improvements: [],
+    seniority: "",
+    skills_detected: [],
+    format_signals: {
+      file_type: "edited",
+      page_count: 1,
+      has_tables: false,
+      has_images: false,
+      has_multi_column: false,
+      char_count: 0,
+      extraction_quality: "good",
     },
-    { markEdited: true },
-  );
+    model: "",
+  };
 }
 
 export default function EditorApp() {
   const [data, setData] = useState<AnalysisResult | null>(null);
   const [foto, setFoto] = useState("");
-  const [lang, setLang] = useState<CvLang>("en");
+  const [lang, setLang] = useState<CvLang>("es");
   const [saved, setSaved] = useState(true);
   const [busy, setBusy] = useState<"ia" | "tr" | "pdf" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +68,7 @@ export default function EditorApp() {
 
   function updateCV(cv: CVData) {
     if (!data) return;
-    const next = localRescore({ ...data, cv }, { markEdited: true });
+    const next = { ...data, cv, stats: computeStats(cv, data.format_signals) };
     setData(next);
     saveDraft(cv);
     saveAnalysis(next);
@@ -132,7 +130,14 @@ export default function EditorApp() {
   const stats = computeStats(data.cv);
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen">
+      {busy === "ia" && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-page/80 backdrop-blur-[2px]">
+          <Spinner className="h-10 w-10 text-navy" />
+          <p className="mt-4 text-sm font-semibold text-ink">Recalculando la nota con IA…</p>
+          <p className="mt-1 text-xs text-muted">El modelo está leyendo el CV. Suele tardar 15–60s.</p>
+        </div>
+      )}
       <div className="no-print bg-navy text-white">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-5 py-3">
           <div className="flex items-center gap-3">
@@ -211,9 +216,10 @@ export default function EditorApp() {
               type="button"
               disabled={!!busy}
               onClick={() => void reanalyze()}
-              className="mt-3 w-full text-center text-[11px] text-muted underline-offset-2 hover:underline disabled:opacity-50"
+              className="mt-3 flex w-full items-center justify-center gap-2 text-center text-[11px] text-muted underline-offset-2 hover:underline disabled:opacity-50"
             >
-              {busy === "ia" ? "Reanalizando con IA…" : "Recalcular nota con IA"}
+              {busy === "ia" && <Spinner className="h-3.5 w-3.5" />}
+              {busy === "ia" ? "Recalculando la nota…" : "Recalcular nota con IA"}
             </button>
           </div>
 

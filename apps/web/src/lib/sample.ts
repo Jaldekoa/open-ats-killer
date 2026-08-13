@@ -1,5 +1,5 @@
-import { localRescore } from "./heuristics";
-import type { AnalysisResult, CVData } from "./types";
+import { computeStats } from "./heuristics";
+import { flattenSkills, type AnalysisResult, type CVData } from "./types";
 
 /** Mismo JSON que guarda nan.builders en localStorage (cv-editor-draft). */
 export const SAMPLE_DRAFT: CVData = {
@@ -94,13 +94,28 @@ export const SAMPLE_DRAFT: CVData = {
 };
 
 export function sampleAnalysis(): AnalysisResult {
-  const base: AnalysisResult = {
+  return {
     cv: SAMPLE_DRAFT,
-    score: { overall: 0, keywords: 0, format: 0, experience: 0, stack: 0, label: "", summary: "" },
-    stats: { words: 0, pages: 1, keyword_density: 0 },
-    improvements: [],
+    score: {
+      overall: 82,
+      keywords: 80,
+      format: 90,
+      experience: 84,
+      stack: 78,
+      label: "Bueno",
+      summary:
+        "Hola Dani, tu CV alcanza un 82 sobre 100 en compatibilidad ATS. Tienes una estructura cronológica clara, logros cuantificados y una sección de habilidades densa en keywords. Puedes subir nota afinando el extracto y repitiendo las skills clave dentro de los puestos.",
+    },
+    stats: computeStats(SAMPLE_DRAFT),
+    improvements: [
+      {
+        severity: "media",
+        title: "Añadir un extracto",
+        items: ["Tres o cuatro líneas con rol, años y stack ayudan al parser."],
+      },
+    ],
     seniority: "Senior",
-    skills_detected: [],
+    skills_detected: flattenSkills(SAMPLE_DRAFT),
     format_signals: {
       file_type: "edited",
       page_count: 1,
@@ -112,7 +127,4 @@ export function sampleAnalysis(): AnalysisResult {
     },
     model: "ejemplo",
   };
-  const scored = localRescore(base, { markEdited: true });
-  scored.score.summary = `Hola Dani, tu CV alcanza un ${scored.score.overall} sobre 100 en compatibilidad ATS. Tienes una estructura cronológica clara, logros cuantificados y una sección de habilidades densa en keywords. Puedes subir nota afinando el extracto y repitiendo las skills clave dentro de los puestos.`;
-  return scored;
 }

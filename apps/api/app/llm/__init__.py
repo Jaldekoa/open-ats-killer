@@ -1,5 +1,5 @@
 from .extract import extract_cv
-from .score import llm_improvements
+from .score import score_cv
 from .translate import translate_cv
 
-__all__ = ["extract_cv", "llm_improvements", "translate_cv"]
+__all__ = ["extract_cv", "score_cv", "translate_cv"]

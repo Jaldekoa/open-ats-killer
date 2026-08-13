@@ -3,11 +3,52 @@ import { analyzeFile, fetchHealth } from "../lib/api";
 import { sampleAnalysis } from "../lib/sample";
 import { saveAnalysis } from "../lib/storage";
 import type { HealthResponse } from "../lib/types";
+import Spinner from "./Spinner";
 
-const ACCEPT = ".pdf,.docx,.txt,.md,.markdown";
+const ACCEPT = ".pdf,.docx,.doc,.txt,.md,.markdown,application/pdf,text/plain,text/markdown";
+
+const OK_EXT = [".pdf", ".docx", ".txt", ".md", ".markdown"];
+const OK_MIME = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+  "text/markdown",
+  "text/x-markdown",
+];
+
+function filesFromDataTransfer(dt: DataTransfer): File[] {
+  const out: File[] = [];
+  if (dt.files && dt.files.length) {
+    out.push(...Array.from(dt.files));
+  }
+  if (dt.items) {
+    for (const item of Array.from(dt.items)) {
+      if (item.kind !== "file") continue;
+      const file = item.getAsFile();
+      if (file && !out.some((f) => f.name === file.name && f.size === file.size)) {
+        out.push(file);
+      }
+    }
+  }
+  return out.filter((f) => f.size > 0 && f.name !== ".");
+}
+
+function isSupported(file: File): { ok: boolean; reason?: string } {
+  const name = (file.name || "").toLowerCase();
+  if (name.endsWith(".doc") && !name.endsWith(".docx")) {
+    return { ok: false, reason: "El .doc antiguo no está soportado. Guárdalo como .docx o PDF." };
+  }
+  if (OK_EXT.some((ext) => name.endsWith(ext))) return { ok: true };
+  if (OK_MIME.includes(file.type)) return { ok: true };
+  if (!name && !file.type) {
+    return { ok: false, reason: "No pude leer el archivo. Prueba a hacer clic y seleccionarlo." };
+  }
+  return { ok: false, reason: "Formato no soportado. Usa PDF, DOCX, TXT o Markdown." };
+}
 
 export default function UploadZone() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const dragDepth = useRef(0);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -35,8 +76,21 @@ export default function UploadZone() {
     return () => window.clearInterval(id);
   }, [busy]);
 
+  function resetDrag() {
+    dragDepth.current = 0;
+    setDrag(false);
+  }
+
   async function handleFile(file: File | undefined) {
-    if (!file) return;
+    if (!file) {
+      setError("No se recibió ningún archivo. Prueba a hacer clic y elegir el CV.");
+      return;
+    }
+    const check = isSupported(file);
+    if (!check.ok) {
+      setError(check.reason || "Archivo no válido.");
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
@@ -57,15 +111,29 @@ export default function UploadZone() {
   return (
     <div className="card p-5">
       <div
-        onDragOver={(e) => {
+        onDragEnter={(e) => {
           e.preventDefault();
+          e.stopPropagation();
+          dragDepth.current += 1;
           setDrag(true);
         }}
-        onDragLeave={() => setDrag(false)}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragDepth.current -= 1;
+          if (dragDepth.current <= 0) resetDrag();
+        }}
         onDrop={(e) => {
           e.preventDefault();
-          setDrag(false);
-          void handleFile(e.dataTransfer.files[0]);
+          e.stopPropagation();
+          resetDrag();
+          const files = filesFromDataTransfer(e.dataTransfer);
+          void handleFile(files[0]);
         }}
         onClick={() => !busy && inputRef.current?.click()}
         className={`flex min-h-56 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition ${
@@ -77,24 +145,30 @@ export default function UploadZone() {
           type="file"
           accept={ACCEPT}
           className="hidden"
-          onChange={(e) => void handleFile(e.target.files?.[0])}
+          onChange={(e) => {
+            void handleFile(e.target.files?.[0]);
+            e.target.value = "";
+          }}
         />
-        {busy ? (
-          <>
-            <p className="text-lg font-semibold">Analizando tu CV…</p>
-            <p className="mt-2 text-sm text-muted">
-              Extracción + nota con Ollama. Lleva {elapsed}s — en un 7B suele ser 15–60s.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="text-lg font-semibold">Arrastra tu CV aquí</p>
-            <p className="mt-2 text-sm text-muted">o haz clic para seleccionar un archivo</p>
-            <p className="mt-5 text-[11px] font-medium uppercase tracking-wider text-muted">
-              PDF · DOCX · TXT · MD · máx. 5 MB
-            </p>
-          </>
-        )}
+        <div className="pointer-events-none">
+          {busy ? (
+            <div className="flex flex-col items-center">
+              <Spinner className="h-9 w-9 text-navy" />
+              <p className="mt-4 text-lg font-semibold">Analizando tu CV…</p>
+              <p className="mt-2 text-sm text-muted">
+                Extracción + nota con Ollama. Lleva {elapsed}s — en un 7B suele ser 15–60s.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="text-lg font-semibold">{drag ? "Suelta el archivo" : "Arrastra tu CV aquí"}</p>
+              <p className="mt-2 text-sm text-muted">o haz clic para seleccionar un archivo</p>
+              <p className="mt-5 text-[11px] font-medium uppercase tracking-wider text-muted">
+                PDF · DOCX · TXT · MD · máx. 5 MB
+              </p>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

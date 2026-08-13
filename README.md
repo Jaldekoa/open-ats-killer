@@ -1,17 +1,15 @@
-# ATS Killer
+# Open ATS Killer
 
-Analiza y edita un CV **en local**. Subes PDF, DOCX, TXT o Markdown; Ollama extrae los datos y calcula una nota ATS; a la izquierda editas los campos y a la derecha ves el CV en una plantilla de una columna.
+Versión **libre y gratuita** de [ATS Killer](https://cv.nan.builders/). Analiza y edita un CV **en local**: subes PDF, DOCX, TXT o Markdown; Ollama extrae los datos y calcula una nota ATS; a la izquierda editas los campos y a la derecha ves el CV en una plantilla de una columna.
 
-Libre, gratuito, sin cuenta. El archivo no se guarda en ningún servidor: solo vive en la memoria de la petición y, si quieres seguir editando, en el `localStorage` del navegador.
-
-Inspirado en [cv.nan.builders](https://cv.nan.builders/), pero el modelo corre en tu máquina.
+Sin cuenta. El archivo no se guarda en ningún servidor: solo vive en la memoria de la petición y, si quieres seguir editando, en el `localStorage` del navegador.
 
 ## Qué hace (v1)
 
 - Extrae el CV al mismo JSON que guarda [cv.nan.builders](https://cv.nan.builders/editor) en `localStorage` (`personalInfo`, `experiencia`, `habilidades` por grupos, etc.).
 - Informe ATS: anillo, relato, palabras/páginas/densidad, skills y mejoras ALTA / MEDIA / BAJA.
 - Editor: campos a la izquierda, plantilla Harvard (Daniel Blanco) a la derecha.
-- Recalcula la nota al editar. Traduce con Ollama. Exporta Markdown y un PDF A4 **solo del CV** (no de la web).
+- Recalcula la nota **solo** al pulsar «Recalcular nota con IA» (o al subir el archivo). Traduce con Ollama. Exporta Markdown y un PDF A4 **solo del CV**.
 - Ordena y oculta secciones. Foto circular en cabecera si la subes. Sección de certificados.
 
 No compara contra una oferta. No publica en LinkedIn.
@@ -39,13 +37,13 @@ git clone <este-repo> ats-killer
 cd ats-killer
 
 make install          # API + frontend
-make test             # heurísticas, no necesita Ollama
+make test             # carga de prompts + stats, no necesita Ollama
 make api              # http://127.0.0.1:8000
 # otra terminal
 make web              # http://127.0.0.1:4321
 ```
 
-Abre [http://127.0.0.1:4321](http://127.0.0.1:4321). Si no tienes un CV a mano, usa «Ver ejemplo» o sube `examples/lucia-navarro.md`. Sin Ollama el ejemplo y la nota heurística funcionan; extraer un archivo real exige el modelo.
+Abre [http://127.0.0.1:4321](http://127.0.0.1:4321). Si no tienes un CV a mano, usa «Ver ejemplo» o sube `examples/lucia-navarro.md`. Extraer y puntuar un archivo real exige Ollama.
 
 Variables en `.env.example`. Las más útiles:
 
@@ -53,6 +51,7 @@ Variables en `.env.example`. Las más útiles:
 | --- | --- | --- |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Dónde escucha Ollama |
 | `OLLAMA_MODEL` | `qwen2.5:7b` | Modelo a usar |
+| `OLLAMA_TEMPERATURE` | `0` | `0` deja la nota estable. **`1` aumenta la variabilidad**, no la reduce. |
 | `MAX_UPLOAD_MB` | `5` | Tope de subida |
 
 Copia `.env.example` a `apps/api/.env` si quieres cambiarlas.
@@ -61,24 +60,33 @@ Copia `.env.example` a `apps/api/.env` si quieres cambiarlas.
 
 ```
 ats-killer/
-  apps/api/     FastAPI + LangChain + Ollama
-  apps/web/     Astro + React (islas)
+  apps/api/             FastAPI + LangChain + Ollama
+    prompts/            extract.md, score.md, translate.md  ← edítalos
+  apps/web/             Astro + React (islas)
 ```
+
+### Prompts
+
+La extracción, la nota y la traducción salen del modelo. LangChain fuerza un JSON con el schema de Pydantic (`with_structured_output`).
+
+Los textos viven en `apps/api/prompts/*.md`, con encabezados `# System` y `# User`. Un `{placeholder}` se rellena en Python. No hace falta tocar código para cambiar el criterio de la nota.
+
+`score.md` es agnóstico al idioma del CV: puntúa igual un currículum en español o en inglés y responde en el idioma del documento. Las listas de tecnologías del markdown son **ejemplos** para clasificar skills, no un diccionario cerrado.
+
+Temperatura: deja `OLLAMA_TEMPERATURE=0`. Con `1` el mismo CV puede salir 72 y luego 84.
 
 ### API
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | `GET` | `/api/health` | ¿Ollama vivo y el modelo descargado? |
-| `POST` | `/api/analyze` | Archivo → CV estructurado + informe |
-| `POST` | `/api/score` | JSON del CV → nota (heurística si Ollama cae) |
+| `POST` | `/api/analyze` | Archivo → CV estructurado + informe del modelo |
+| `POST` | `/api/score` | JSON del CV → nota del modelo |
 | `POST` | `/api/translate` | Traduce el borrador a `en` o `es` |
 
 El borrador vive en el navegador bajo `ats-killer:cv-editor-draft`. La forma del JSON está en `examples/localhost-cv-editor-draft.txt`.
 
-El parseo (pdfplumber / python-docx) va primero. El LLM solo ve texto. Un PDF escaneado sin capa de texto fallará: el OCR queda fuera de la v1.
-
-La nota combina reglas deterministas (tablas, columnas, métricas en los bullets, densidad de skills) con comentarios del modelo.
+El parseo (pdfplumber / python-docx) va primero. El LLM solo ve texto. Un PDF escaneado sin capa de texto fallará: el OCR queda fuera de la v1. La nota la asigna el modelo; el editor no la cambia al teclear.
 
 ### Frontend
 

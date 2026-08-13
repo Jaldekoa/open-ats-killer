@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.llm.extract import extract_cv
-from app.llm.score import llm_improvements
+from app.llm.score import score_cv, to_breakdown
 from app.llm.translate import translate_cv
 from app.parsers import parse_upload
 from app.schemas import (
@@ -19,16 +19,14 @@ from app.schemas import (
     ScoreRequest,
     TranslateRequest,
 )
-from app.scoring.heuristics import heuristic_analysis
-from app.scoring.skills import flatten_skills
-from app.scoring.stats import compute_stats, fallback_summary
+from app.scoring.stats import compute_stats, flatten_skills
 
 log = logging.getLogger("ats-killer")
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(
-    title="ATS Killer API",
-    version="0.2.0",
+    title="Open ATS Killer API",
+    version="0.3.0",
     description="Extrae y puntúa CVs en local con Ollama. No almacena archivos.",
 )
 
@@ -41,41 +39,24 @@ app.add_middleware(
 )
 
 
-def _merge_improvements(base, extra):
-    seen: set[str] = set()
-    out = []
-    for item in list(extra) + list(base):
-        key = item.title.strip().lower()
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(item)
-        if len(out) >= 8:
-            break
-    order = {"alta": 0, "media": 1, "baja": 2}
-    return sorted(out, key=lambda i: order.get(i.severity, 9))
+def _edited_signals() -> FormatSignals:
+    return FormatSignals(file_type="edited", extraction_quality="good")
 
 
-def _analyze_structured(cv, signals) -> AnalysisResult:
-    score, heuristic_notes, seniority = heuristic_analysis(cv, signals)
+def _analyze_structured(cv: CVData, signals: FormatSignals) -> AnalysisResult:
     stats = compute_stats(cv, signals)
-    llm_notes, seniority, summary = llm_improvements(cv, score, signals, stats, seniority)
-    score.summary = summary or fallback_summary(cv, score.overall, seniority)
-    skills = flatten_skills(cv)
+    judged = score_cv(cv, signals, stats)
+    skills = judged.skills_detected or flatten_skills(cv)
     return AnalysisResult(
         cv=cv,
-        score=score,
+        score=to_breakdown(judged),
         stats=stats,
-        improvements=_merge_improvements(heuristic_notes, llm_notes),
-        seniority=seniority,
-        skills_detected=skills,
+        improvements=judged.improvements[:10],
+        seniority=judged.seniority,
+        skills_detected=list(dict.fromkeys(s.strip() for s in skills if s.strip())),
         format_signals=signals,
         model=settings.ollama_model,
     )
-
-
-def _edited_signals() -> FormatSignals:
-    return FormatSignals(file_type="edited", extraction_quality="good")
 
 
 @app.get("/api/health", response_model=HealthResponse)
@@ -131,21 +112,9 @@ async def analyze(file: UploadFile = File(...)) -> AnalysisResult:
 @app.post("/api/score", response_model=AnalysisResult)
 async def rescore(body: ScoreRequest) -> AnalysisResult:
     status = await health()
-    signals = body.format_signals or _edited_signals()
     if not status.ok:
-        score, notes, seniority = heuristic_analysis(body.cv, signals)
-        stats = compute_stats(body.cv, signals)
-        score.summary = fallback_summary(body.cv, score.overall, seniority)
-        return AnalysisResult(
-            cv=body.cv,
-            score=score,
-            stats=stats,
-            improvements=notes,
-            seniority=seniority,
-            skills_detected=flatten_skills(body.cv),
-            format_signals=signals,
-            model="heuristics",
-        )
+        raise HTTPException(status_code=503, detail=status.detail)
+    signals = body.format_signals or _edited_signals()
     return _analyze_structured(body.cv, signals)
 
 

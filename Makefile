@@ -10,7 +10,7 @@ help:
 	@echo "  make model     Descarga el modelo de Ollama ($(MODEL))"
 	@echo "  make api       Arranca FastAPI en :8000"
 	@echo "  make web       Arranca Astro en :4321"
-	@echo "  make test      Heurísticas de la API"
+	@echo "  make test      Prompts y stats de la API"
 	@echo "  make dev       Arranca API y frontend (necesita dos terminales; usa api + web)"
 
 install: install-api install-web

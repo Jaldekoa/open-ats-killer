@@ -1,1 +1,1 @@
-"""ATS Killer API."""
+"""Open ATS Killer API."""
