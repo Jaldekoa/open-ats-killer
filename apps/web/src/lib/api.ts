@@ -1,0 +1,55 @@
+import type { AnalysisResult, CVData, CvLang, FormatSignals, HealthResponse } from "./types";
+
+function payloadCV(cv: CVData): CVData {
+  return {
+    ...cv,
+    personalInfo: { ...cv.personalInfo, foto: "" },
+  };
+}
+
+async function readError(res: Response): Promise<string> {
+  try {
+    const data = await res.json();
+    if (typeof data.detail === "string") return data.detail;
+    if (Array.isArray(data.detail)) {
+      return data.detail.map((d: { msg?: string }) => d.msg || JSON.stringify(d)).join(" ");
+    }
+  } catch {
+    /* ignore */
+  }
+  return `Error ${res.status}`;
+}
+
+export async function fetchHealth(): Promise<HealthResponse> {
+  const res = await fetch("/api/health");
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function analyzeFile(file: File): Promise<AnalysisResult> {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch("/api/analyze", { method: "POST", body });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function rescoreCV(cv: CVData, format_signals?: FormatSignals): Promise<AnalysisResult> {
+  const res = await fetch("/api/score", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cv: payloadCV(cv), format_signals }),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function translateCV(cv: CVData, target: CvLang): Promise<CVData> {
+  const res = await fetch("/api/translate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cv: payloadCV(cv), target }),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
