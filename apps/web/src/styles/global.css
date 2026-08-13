@@ -16,6 +16,8 @@
   --color-media: #f59e0b;
   --color-baja: #10b981;
   --color-orange: #ea580c;
+  --color-flag-green: #047857;
+  --color-flag-red: #be123c;
 }
 
 html,
@@ -23,7 +25,7 @@ body {
   background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  min-height: 100vh;
+  min-height: 100svh;
 }
 
 input,

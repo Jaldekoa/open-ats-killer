@@ -1,3 +1,4 @@
+import type { LinkedInResult, MatchResult, OfferResult } from "./extraTypes";
 import type { AnalysisResult, CVData, CvLang, FormatSignals, HealthResponse } from "./types";
 
 function payloadCV(cv: CVData): CVData {
@@ -40,6 +41,48 @@ export async function rescoreCV(cv: CVData, format_signals?: FormatSignals): Pro
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ cv: payloadCV(cv), format_signals }),
   });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function analyzeLinkedIn(file: File): Promise<LinkedInResult> {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch("/api/linkedin", { method: "POST", body });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function matchCV(cv: CVData, oferta: string): Promise<MatchResult> {
+  const res = await fetch("/api/match", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cv: payloadCV(cv), oferta }),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function matchCVForm(fd: FormData): Promise<MatchResult> {
+  const res = await fetch("/api/match/file", { method: "POST", body: fd });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function analyzeOffer(texto: string, url: string): Promise<OfferResult> {
+  const res = await fetch("/api/oferta", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ texto, url }),
+  });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
+}
+
+export async function analyzeOfferFile(file: File): Promise<OfferResult> {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch("/api/oferta/file", { method: "POST", body });
   if (!res.ok) throw new Error(await readError(res));
   return res.json();
 }

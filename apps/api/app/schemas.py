@@ -200,3 +200,64 @@ class HealthResponse(BaseModel):
     model: str
     ollama_url: str
     detail: str = ""
+
+
+class LinkedInScore(BaseModel):
+    overall: int = Field(ge=0, le=100)
+    headline: int = Field(ge=0, le=100)
+    about: int = Field(ge=0, le=100)
+    experience: int = Field(ge=0, le=100)
+    skills: int = Field(ge=0, le=100)
+    visibility: int = Field(ge=0, le=100)
+    label: str = ""
+    summary: str = ""
+
+
+class LinkedInResult(BaseModel):
+    nombre: str = ""
+    headline: str = ""
+    about: str = ""
+    score: LinkedInScore
+    improvements: list[Improvement] = Field(default_factory=list)
+    skills_detected: list[str] = Field(default_factory=list)
+    pdf_no_incluye: list[str] = Field(default_factory=list)
+    model: str = ""
+
+
+class MatchResult(BaseModel):
+    overall: int = Field(ge=0, le=100)
+    label: str = ""
+    summary: str = ""
+    oferta_titulo: str = ""
+    keywords_ok: list[str] = Field(default_factory=list)
+    keywords_faltan: list[str] = Field(default_factory=list)
+    fortalezas: list[str] = Field(default_factory=list)
+    gaps: list[Improvement] = Field(default_factory=list)
+    cambios: list[Improvement] = Field(default_factory=list)
+    model: str = ""
+
+
+class MatchRequest(BaseModel):
+    cv: CVData
+    oferta: str
+
+
+class OfferResult(BaseModel):
+    titulo: str = ""
+    empresa: str = ""
+    worth_score: int = Field(ge=0, le=100)
+    worth_label: str = ""
+    summary: str = ""
+    dice: list[str] = Field(default_factory=list)
+    no_dice: list[str] = Field(default_factory=list)
+    green_flags: list[str] = Field(default_factory=list)
+    red_flags: list[str] = Field(default_factory=list)
+    salario: str = ""
+    modalidad: str = ""
+    preguntas: list[str] = Field(default_factory=list)
+    model: str = ""
+
+
+class OfferRequest(BaseModel):
+    texto: str = ""
+    url: str = ""

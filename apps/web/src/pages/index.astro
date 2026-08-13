@@ -1,18 +1,11 @@
 ---
 import Base from "../layouts/Base.astro";
 import UploadZone from "../components/UploadZone.tsx";
-
-const factors = [
-  { n: "01", t: "Palabras clave", d: "Titular, extracto y skills con los nombres que buscan los parsers." },
-  { n: "02", t: "Formato", d: "Columnas, tablas e imágenes que rompen la lectura automática." },
-  { n: "03", t: "Experiencia", d: "Logros cuantificados, verbos de acción y fechas legibles." },
-  { n: "04", t: "Stack", d: "Tecnologías extraídas y cruzadas con lo que cuentas en los puestos." },
-];
 ---
 
 <Base>
-  <main>
-    <section class="mx-auto grid max-w-6xl gap-10 px-6 py-14 lg:grid-cols-2 lg:items-center lg:py-20">
+  <main class="flex flex-1 flex-col justify-center">
+    <section class="mx-auto grid w-full max-w-6xl gap-10 px-6 py-10 lg:grid-cols-2 lg:items-center lg:py-12">
       <div>
         <p class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-teal">Open source · local · gratis</p>
         <h1 class="text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl">
@@ -30,30 +23,5 @@ const factors = [
       </div>
       <UploadZone client:load />
     </section>
-
-    <section class="border-t border-line bg-white/60">
-      <div class="mx-auto max-w-6xl px-6 py-14">
-        <h2 class="text-2xl font-semibold">Qué mira la nota</h2>
-        <p class="mt-2 max-w-xl text-sm text-muted">
-          Puntuación genérica, sin oferta de empleo: formato, densidad de keywords, logros y stack.
-        </p>
-        <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {factors.map((f) => (
-            <article class="card p-5">
-              <p class="text-[11px] font-semibold text-teal">{f.n}</p>
-              <h3 class="mt-2 font-medium">{f.t}</h3>
-              <p class="mt-2 text-sm leading-relaxed text-muted">{f.d}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
   </main>
-
-  <footer class="border-t border-line bg-white">
-    <div class="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-xs text-muted sm:flex-row sm:justify-between">
-      <p>Open ATS Killer · MIT · el modelo corre en tu ordenador con Ollama.</p>
-      <p>No sustituye a un recruiter. Sí te dice si un parser va a tropezar.</p>
-    </div>
-  </footer>
 </Base>

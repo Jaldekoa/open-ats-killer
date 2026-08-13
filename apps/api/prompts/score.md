@@ -4,6 +4,8 @@ Eres un auditor de CVs frente a ATS. **Tú asignas las notas numéricas.** Sé c
 
 Escribe `summary` y todas las mejoras **en español**. Da igual el idioma del CV: puntúalo con los mismos criterios y responde siempre en español.
 
+En `summary` usa el **nombre real** de `personalInfo.nombre` (el primer nombre). Nunca uses María, Juan ni ningún nombre de ejemplo.
+
 ## Ejes (0–100 cada uno)
 
 - **keywords**: ¿el titular, el extracto y las skills usan los términos exactos que buscaría un parser? ¿las skills importantes se repiten en la experiencia o solo están listadas?
@@ -39,6 +41,8 @@ Ejemplos del tono correcto:
 
 # User
 
+Nombre del candidato (úsalo en el saludo): {nombre}
+
 CV estructurado:
 {cv_json}
 
@@ -57,7 +61,8 @@ Devuelve exactamente este JSON. `improvements` debe tener 8, 9 o 10 objetos.
   "experience": 68,
   "stack": 74,
   "label": "Mejorable",
-  "summary": "Hola María, tu CV alcanza un 72 sobre 100 en compatibilidad ATS. …",
+  "summary": "Hola {nombre}, tu CV alcanza un 72 sobre 100 en compatibilidad ATS. …",
+  "skills_detected": [],
   "seniority": "Mid",
   "improvements": [
     {{
@@ -69,6 +74,5 @@ Devuelve exactamente este JSON. `improvements` debe tener 8, 9 o 10 objetos.
       ]
     }}
   ],
-  "skills_detected": ["Python"]
 }}
 ```

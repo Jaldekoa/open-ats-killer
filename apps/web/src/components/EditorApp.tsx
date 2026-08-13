@@ -147,9 +147,6 @@ export default function EditorApp() {
               <span className="text-[8px] font-semibold tracking-wider">ATS</span>
             </span>
           </div>
-          <p className="hidden text-[11px] text-white/60 lg:block">
-            Plantilla basada en el CV de Daniel Blanco · una columna, lista para ATS
-          </p>
         </div>
       </div>
 

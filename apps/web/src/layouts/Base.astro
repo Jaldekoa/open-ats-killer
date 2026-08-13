@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 
 interface Props {
   title?: string;
@@ -30,11 +31,14 @@ const {
     />
     <title>{title}</title>
   </head>
-  <body class="antialiased">
+  <body class="flex min-h-svh flex-col antialiased">
     {bare ? <slot /> : (
       <>
         <SiteHeader />
-        <slot />
+        <div class="flex min-h-0 flex-1 flex-col">
+          <slot />
+        </div>
+        {Astro.url.pathname.startsWith("/editor") ? null : <SiteFooter />}
       </>
     )}
   </body>

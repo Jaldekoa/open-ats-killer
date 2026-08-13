@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadAnalysis } from "../lib/storage";
-import type { AnalysisResult, Severity } from "../lib/types";
+import { scoreColorClass } from "../lib/scoreColor";
+import { flattenSkills, type AnalysisResult, type Severity } from "../lib/types";
 import ScoreRing from "./ScoreRing";
 
 const DOT: Record<Severity, string> = {
@@ -62,10 +63,11 @@ export default function AnalisisApp() {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
           <ScoreRing value={data.score.overall} />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-orange">{data.score.label || "Mejorable"}</p>
+            <p className={`text-sm font-semibold ${scoreColorClass(data.score.overall)}`}>
+              {data.score.label || "Mejorable"}
+            </p>
             <p className="mt-2 text-sm leading-relaxed text-ink">
-              {data.score.summary ||
-                `Hola ${name}, tu CV alcanza un ${data.score.overall} sobre 100 en compatibilidad ATS.`}
+              {fixGreeting(data.score.summary, name, data.score.overall)}
             </p>
           </div>
         </div>
@@ -80,18 +82,21 @@ export default function AnalisisApp() {
           />
         </div>
 
-        {data.skills_detected.length > 0 && (
+        {(() => {
+          const skills = [...new Set([...flattenSkills(data.cv), ...(data.skills_detected || [])])];
+          return skills.length > 0 ? (
           <div className="mt-6">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Skills detectadas</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {data.skills_detected.map((s) => (
+              {skills.map((s) => (
                 <span key={s} className="pill">
                   {s}
                 </span>
               ))}
             </div>
           </div>
-        )}
+          ) : null;
+        })()}
 
         <div className="mt-5 grid grid-cols-2 gap-2 text-[11px] text-muted sm:grid-cols-4">
           <MiniBar label="Keywords" n={data.score.keywords} />
@@ -151,6 +156,12 @@ export default function AnalisisApp() {
       </p>
     </main>
   );
+}
+
+function fixGreeting(summary: string, name: string, overall: number): string {
+  const fallback = `Hola ${name}, tu CV alcanza un ${overall} sobre 100 en compatibilidad ATS.`;
+  if (!summary.trim()) return fallback;
+  return summary.replace(/^Hola\s+[^\s,]+/u, `Hola ${name}`);
 }
 
 function Stat({ value, label, warn }: { value: string; label: string; warn?: boolean }) {

@@ -1,9 +1,13 @@
+import type { LinkedInResult, MatchResult, OfferResult } from "./extraTypes";
 import { normalizeCV, type AnalysisResult, type CVData, type CvLang } from "./types";
 
 const DRAFT_KEY = "ats-killer:cv-editor-draft";
 const ANALYSIS_KEY = "ats-killer:analysis";
 const FOTO_KEY = "ats-killer:foto";
 const LANG_KEY = "ats-killer:cv-lang";
+const LINKEDIN_KEY = "ats-killer:linkedin";
+const MATCH_KEY = "ats-killer:match";
+const OFERTA_KEY = "ats-killer:oferta";
 
 export function loadDraft(): CVData | null {
   try {
@@ -57,9 +61,28 @@ export function saveCvLang(lang: CvLang): void {
   localStorage.setItem(LANG_KEY, lang);
 }
 
+function loadJson<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const loadLinkedIn = () => loadJson<LinkedInResult>(LINKEDIN_KEY);
+export const saveLinkedIn = (data: LinkedInResult) => localStorage.setItem(LINKEDIN_KEY, JSON.stringify(data));
+export const loadMatch = () => loadJson<MatchResult>(MATCH_KEY);
+export const saveMatch = (data: MatchResult) => localStorage.setItem(MATCH_KEY, JSON.stringify(data));
+export const loadOferta = () => loadJson<OfferResult>(OFERTA_KEY);
+export const saveOferta = (data: OfferResult) => localStorage.setItem(OFERTA_KEY, JSON.stringify(data));
+
 export function clearAll(): void {
   localStorage.removeItem(DRAFT_KEY);
   localStorage.removeItem(ANALYSIS_KEY);
   localStorage.removeItem(FOTO_KEY);
   localStorage.removeItem(LANG_KEY);
+  localStorage.removeItem(LINKEDIN_KEY);
+  localStorage.removeItem(MATCH_KEY);
+  localStorage.removeItem(OFERTA_KEY);
 }

@@ -11,6 +11,9 @@ Sin cuenta. El archivo no se guarda en ningún servidor: solo vive en la memoria
 - Editor: campos a la izquierda, plantilla Harvard (Daniel Blanco) a la derecha.
 - Recalcula la nota **solo** al pulsar «Recalcular nota con IA» (o al subir el archivo). Traduce con Ollama. Exporta Markdown y un PDF A4 **solo del CV**.
 - Ordena y oculta secciones. Foto circular en cabecera si la subes. Sección de certificados.
+- **LinkedIn**: sube el PDF del perfil y mejora titular, About y visibilidad.
+- **CV vs oferta**: keywords que faltan y cambios concretos en el CV.
+- **Analizar oferta**: lo que dice, lo que no dice y si merece tu tiempo.
 
 No compara contra una oferta. No publica en LinkedIn.
 
