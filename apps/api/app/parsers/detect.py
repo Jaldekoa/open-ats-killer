@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import HTTPException, UploadFile
 
 from app.config import settings
@@ -5,6 +7,8 @@ from app.parsers.docx import parse_docx
 from app.parsers.pdf import parse_pdf
 from app.parsers.text import parse_text
 from app.schemas import FormatSignals
+
+log = logging.getLogger("ats-killer")
 
 ALLOWED = {
     ".pdf": "pdf",
@@ -64,6 +68,14 @@ async def parse_upload(file: UploadFile) -> tuple[str, FormatSignals]:
             status_code=400,
             detail=f"El archivo supera {settings.max_upload_mb} MB.",
         )
+
+    log.info(
+        "parse_upload name=%s kind=%s bytes=%s magic=%r",
+        file.filename,
+        kind,
+        len(data),
+        data[:12],
+    )
 
     if kind == "pdf":
         text, signals = parse_pdf(data)

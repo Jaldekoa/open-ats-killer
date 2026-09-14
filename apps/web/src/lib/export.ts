@@ -1,6 +1,7 @@
 import html2canvas from "html2canvas-pro";
 import { jsPDF } from "jspdf";
 import { CV_SHEET_CSS } from "./cvSheetCss";
+import { A4_HEIGHT_PX, A4_WIDTH_PX, paginateSheet, waitForImages } from "./paginate";
 import { flattenSkills, isSectionVisible, normalizeLayout } from "./types";
 import type { CVData } from "./types";
 import { SECTION_LABELS } from "./sections";
@@ -97,34 +98,17 @@ export function downloadMarkdown(cv: CVData): void {
   URL.revokeObjectURL(url);
 }
 
-function waitForImages(root: ParentNode): Promise<void> {
-  const imgs = Array.from(root.querySelectorAll("img"));
-  return Promise.all(
-    imgs.map(
-      (img) =>
-        new Promise<void>((resolve) => {
-          if (img.complete) {
-            resolve();
-            return;
-          }
-          img.addEventListener("load", () => resolve(), { once: true });
-          img.addEventListener("error", () => resolve(), { once: true });
-        }),
-    ),
-  ).then(() => undefined);
-}
-
 const FONT_HREF =
   "https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap";
 
-/** Genera un PDF A4 solo con la hoja del CV (no la web). */
+/** Genera un PDF A4 solo con la hoja del CV (no la web). Una captura por página A4. */
 export async function downloadPDF(cv: CVData): Promise<void> {
-  const live = document.querySelector<HTMLElement>(".cv-sheet");
+  const live = document.querySelector<HTMLElement>(".cv-sheet-source") || document.querySelector<HTMLElement>(".cv-sheet");
   if (!live) throw new Error("No se encontró la hoja del CV.");
 
   const iframe = document.createElement("iframe");
   iframe.setAttribute("aria-hidden", "true");
-  iframe.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;height:1400px;border:0;background:#fff;";
+  iframe.style.cssText = `position:fixed;left:-10000px;top:0;width:${A4_WIDTH_PX}px;height:${A4_HEIGHT_PX}px;border:0;background:#fff;`;
   document.body.appendChild(iframe);
 
   try {
@@ -139,48 +123,47 @@ export async function downloadPDF(cv: CVData): Promise<void> {
     idoc.close();
 
     const clone = live.cloneNode(true) as HTMLElement;
+    clone.classList.remove("cv-sheet-page");
+    clone.classList.remove("cv-sheet-source");
     clone.style.transform = "none";
-    clone.style.minHeight = "auto";
+    clone.style.position = "static";
+    clone.style.left = "auto";
+    clone.style.minHeight = "297mm";
+    clone.style.height = "auto";
+    clone.style.maxHeight = "none";
+    clone.style.overflow = "visible";
     clone.style.boxShadow = "none";
     clone.style.width = "210mm";
+    clone.style.pointerEvents = "none";
     idoc.body.appendChild(clone);
 
     if (idoc.fonts?.ready) await idoc.fonts.ready;
     await waitForImages(clone);
     await new Promise((r) => setTimeout(r, 80));
 
-    const width = clone.scrollWidth || 794;
-    const height = clone.scrollHeight || clone.offsetHeight;
-    iframe.style.height = `${height + 8}px`;
-
-    const canvas = await html2canvas(clone, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: "#ffffff",
-      logging: false,
-      width,
-      height,
-      windowWidth: width,
-      windowHeight: height,
-    });
-
-    const pageW = 210;
-    const pageH = 297;
-    const imgW = pageW;
-    const imgH = (canvas.height * imgW) / canvas.width;
-    const img = canvas.toDataURL("image/jpeg", 0.95);
+    const pages = paginateSheet(clone, idoc);
+    clone.remove();
+    if (!pages.length) throw new Error("No se pudo paginar el CV.");
 
     const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-    let remaining = imgH;
-    let offset = 0;
-    pdf.addImage(img, "JPEG", 0, offset, imgW, imgH);
-    remaining -= pageH;
-    // Evita una segunda página en blanco por un par de milímetros de más.
-    while (remaining > 8) {
-      offset -= pageH;
-      pdf.addPage();
-      pdf.addImage(img, "JPEG", 0, offset, imgW, imgH);
-      remaining -= pageH;
+    for (let i = 0; i < pages.length; i++) {
+      const page = pages[i];
+      page.style.boxShadow = "none";
+      idoc.body.appendChild(page);
+      iframe.style.height = `${A4_HEIGHT_PX}px`;
+      const canvas = await html2canvas(page, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false,
+        width: A4_WIDTH_PX,
+        height: A4_HEIGHT_PX,
+        windowWidth: A4_WIDTH_PX,
+        windowHeight: A4_HEIGHT_PX,
+      });
+      if (i > 0) pdf.addPage();
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, 210, 297);
+      page.remove();
     }
 
     const name = (cv.personalInfo.nombre || "cv").replace(/\s+/g, "-");

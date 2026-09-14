@@ -198,6 +198,8 @@ class HealthResponse(BaseModel):
     ok: bool
     ollama: bool
     model: str
+    default_model: str = ""
+    models: list[str] = Field(default_factory=list)
     ollama_url: str
     detail: str = ""
 

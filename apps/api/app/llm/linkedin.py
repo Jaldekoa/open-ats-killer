@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from app.config import settings
+from app.llm.client import current_model
 from app.llm.json_invoke import invoke_json
 from app.llm.load_prompts import load_prompt
 from app.llm.score import _fix_greeting
@@ -47,7 +48,7 @@ def analyze_linkedin(profile_text: str) -> LinkedInResult:
         first = nombre.split()[0] if nombre else ""
         hello = f"Hola {first}, " if first else ""
         result.score.summary = f"{hello}revisa el informe: el PDF de LinkedIn se analizó."
-    result.model = settings.ollama_model
+    result.model = current_model()
     result.improvements = result.improvements[:8]
     if not result.pdf_no_incluye:
         result.pdf_no_incluye = [

@@ -27,8 +27,8 @@ def score_cv(
         HumanMessage(
             content=prompt.user.format(
                 nombre=(cv.personalInfo.nombre or "").strip().split()[0] or "tú",
-                cv_json=cv.model_dump_json(indent=2),
-                signals_json=signals.model_dump_json(indent=2),
+                cv_json=cv.model_dump_json(),
+                signals_json=signals.model_dump_json(),
                 words=stats.words,
                 pages=stats.pages,
                 density=stats.keyword_density,

@@ -136,6 +136,8 @@ export interface HealthResponse {
   ok: boolean;
   ollama: boolean;
   model: string;
+  default_model: string;
+  models: string[];
   ollama_url: string;
   detail: string;
 }

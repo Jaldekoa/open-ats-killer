@@ -21,9 +21,7 @@ En `summary` usa el **nombre real** de `personalInfo.nombre` (el primer nombre).
 
 ## Mejoras (obligatorio)
 
-Devuelve **entre 8 y 10** mejoras. Si pones menos de 8, el informe está incompleto.
-
-Cubre los cuatro ejes. Orden: alta → media → baja. Mezcla prioridades; no pongas solo «media».
+Devuelve **entre 5 y 8** mejoras. Cubre los cuatro ejes. Orden: alta → media → baja. Mezcla prioridades; no pongas solo «media».
 
 Cada mejora debe ser **específica de ESTE CV**:
 
@@ -51,7 +49,7 @@ Señales del archivo original (hechos, no una nota):
 
 Recuentos: {words} palabras, {pages} páginas, densidad de mención de skills {density}%.
 
-Devuelve exactamente este JSON. `improvements` debe tener 8, 9 o 10 objetos.
+Devuelve exactamente este JSON. `improvements` debe tener entre 5 y 8 objetos.
 
 ```json
 {{
@@ -61,7 +59,7 @@ Devuelve exactamente este JSON. `improvements` debe tener 8, 9 o 10 objetos.
   "experience": 68,
   "stack": 74,
   "label": "Mejorable",
-  "summary": "Hola {nombre}, tu CV alcanza un 72 sobre 100 en compatibilidad ATS. …",
+  "summary": "Hola {nombre}, tu CV alcanza un 72 sobre 100 en compatibilidad ATS.",
   "skills_detected": [],
   "seniority": "Mid",
   "improvements": [
@@ -73,6 +71,6 @@ Devuelve exactamente este JSON. `improvements` debe tener 8, 9 o 10 objetos.
         "Ejemplo: «Reduje el tiempo de onboarding de 10 a 4 días»."
       ]
     }}
-  ],
+  ]
 }}
 ```

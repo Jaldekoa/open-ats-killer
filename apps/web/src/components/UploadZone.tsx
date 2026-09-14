@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { analyzeFile, fetchHealth } from "../lib/api";
 import { sampleAnalysis } from "../lib/sample";
-import { saveAnalysis } from "../lib/storage";
+import { findInstalledModel, loadOllamaModel, saveAnalysis, saveOllamaModel } from "../lib/storage";
 import type { HealthResponse } from "../lib/types";
 import Spinner from "./Spinner";
 
@@ -54,20 +54,50 @@ export default function UploadZone() {
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [selectedModel, setSelectedModel] = useState("");
 
   useEffect(() => {
     fetchHealth()
-      .then(setHealth)
+      .then((data) => {
+        const models = data.models ?? [];
+        const stored = findInstalledModel(loadOllamaModel(), models);
+        const fromEnv = findInstalledModel(data.default_model || data.model, models);
+        if (stored) {
+          saveOllamaModel(stored);
+          setSelectedModel(stored);
+        } else if (fromEnv) {
+          saveOllamaModel("");
+          setSelectedModel(fromEnv);
+        } else if (models[0]) {
+          saveOllamaModel(models[0]);
+          setSelectedModel(models[0]);
+        } else {
+          saveOllamaModel("");
+          setSelectedModel(data.model);
+        }
+        return fetchHealth();
+      })
+      .then((data) => setHealth({ ...data, models: data.models ?? [] }))
       .catch(() =>
         setHealth({
           ok: false,
           ollama: false,
-          model: "qwen2.5:7b",
-          ollama_url: "http://127.0.0.1:11434",
+          model: "",
+          default_model: "",
+          models: [],
+          ollama_url: "",
           detail: "No se pudo contactar con la API. Arranca el backend en el puerto 8000.",
         }),
       );
   }, []);
+
+  function pickModel(name: string) {
+    saveOllamaModel(name);
+    setSelectedModel(name);
+    fetchHealth()
+      .then((data) => setHealth({ ...data, models: data.models ?? [] }))
+      .catch(() => undefined);
+  }
 
   useEffect(() => {
     if (!busy) return;
@@ -179,9 +209,7 @@ export default function UploadZone() {
         >
           Ver ejemplo de análisis →
         </button>
-        <span className={`text-[11px] font-medium ${health?.ok ? "text-teal" : "text-alta"}`} title={health?.detail}>
-          {health ? (health.ok ? `Ollama listo · ${health.model}` : "Ollama / API no listos") : "Comprobando Ollama…"}
-        </span>
+        <ModelStatus health={health} selected={selectedModel} onSelect={pickModel} />
       </div>
 
       {health && !health.ok && (
@@ -189,5 +217,44 @@ export default function UploadZone() {
       )}
       {error && <p className="mt-3 rounded-lg bg-alta/10 px-3 py-2 text-sm text-ink">{error}</p>}
     </div>
+  );
+}
+
+function ModelStatus({
+  health,
+  selected,
+  onSelect,
+}: {
+  health: HealthResponse | null;
+  selected: string;
+  onSelect: (name: string) => void;
+}) {
+  if (!health) {
+    return <span className="text-[11px] font-medium text-muted">Comprobando Ollama…</span>;
+  }
+  const models = health.models ?? [];
+  if (health.ollama && models.length > 0) {
+    const value = models.includes(selected) ? selected : models[0];
+    return (
+      <label className="flex items-center gap-2 text-[11px] font-medium" title={health.detail}>
+        <span className={health.ok ? "text-teal" : "text-alta"}>{health.ok ? "Ollama listo" : "Elige un modelo"}</span>
+        <select
+          className="max-w-48 rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-medium text-ink"
+          value={value}
+          onChange={(e) => onSelect(e.target.value)}
+        >
+          {models.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+  return (
+    <span className="text-[11px] font-medium text-alta" title={health.detail}>
+      Ollama / API no listos
+    </span>
   );
 }

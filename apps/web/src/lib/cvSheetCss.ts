@@ -12,6 +12,15 @@ export const CV_SHEET_CSS = `
   letter-spacing: 0;
   word-spacing: 0;
 }
+.cv-sheet-page {
+  height: 297mm;
+  min-height: 297mm;
+  max-height: 297mm;
+  overflow: hidden;
+}
+.cv-sheet-page > .cv-section:first-child {
+  margin-top: 0;
+}
 .cv-sheet *,
 .cv-sheet *::before,
 .cv-sheet *::after {
@@ -86,6 +95,7 @@ export const CV_SHEET_CSS = `
 }
 .cv-item {
   margin: 0 0 11px;
+  break-inside: avoid;
 }
 .cv-item:last-child {
   margin-bottom: 0;

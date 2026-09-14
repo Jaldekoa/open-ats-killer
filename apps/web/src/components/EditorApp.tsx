@@ -47,6 +47,7 @@ export default function EditorApp() {
   const [busy, setBusy] = useState<"ia" | "tr" | "pdf" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [sheetPages, setSheetPages] = useState(1);
 
   useEffect(() => {
     const analysis = loadAnalysis();
@@ -154,7 +155,7 @@ export default function EditorApp() {
         <div>
           <div className="mb-3 flex items-center justify-between text-xs text-muted">
             <span>
-              {stats.words} palabras · {stats.pages} página{stats.pages === 1 ? "" : "s"}
+              {stats.words} palabras · {sheetPages} página{sheetPages === 1 ? "" : "s"}
             </span>
             <span className="text-teal">{saved ? "✓ Guardado" : "Sin guardar"}</span>
           </div>
@@ -232,9 +233,9 @@ export default function EditorApp() {
           />
         </div>
 
-        <div className="lg:sticky lg:top-4 lg:self-start">
+        <div className={sheetPages <= 1 ? "lg:sticky lg:top-4 lg:self-start" : "lg:self-start"}>
           <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Vista previa</p>
-          <CVPreview cv={data.cv} foto={foto} lang={lang} />
+          <CVPreview cv={data.cv} foto={foto} lang={lang} onPageCount={setSheetPages} />
         </div>
       </div>
     </div>
