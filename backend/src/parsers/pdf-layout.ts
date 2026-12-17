@@ -49,7 +49,8 @@ function apply(m: Matrix, x: number, y: number): [number, number] {
 
 /** Abre el PDF. pdfjs se queda con el buffer, así que siempre le pasamos una copia. */
 export async function readPdfLayout(data: Uint8Array): Promise<PdfLayout> {
-  const pdf = await getDocumentProxy(new Uint8Array(data));
+  // verbosity 0: pdfjs avisa de fuentes que no necesita para extraer texto.
+  const pdf = await getDocumentProxy(new Uint8Array(data), { verbosity: 0 });
   const { OPS } = await getResolvedPDFJS();
   const imageOps = new Set<number>([
     OPS.paintImageXObject,
