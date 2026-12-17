@@ -1,0 +1,17 @@
+{
+  "name": "open-ats-killer",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "test": "npm run test -w frontend"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
