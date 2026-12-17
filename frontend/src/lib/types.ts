@@ -1,136 +1,33 @@
-export type Severity = "alta" | "media" | "baja";
-export type CvLang = "en" | "es";
+import { DEFAULT_SECTION_ORDER, newId, type CVData, type CVLayout, type SectionId, type SkillGroups } from "@open-ats-killer/shared";
+import type {
+  CertificationItem,
+  EducationItem,
+  ExperienceItem,
+  LanguageItem,
+  ProjectItem,
+} from "@open-ats-killer/shared";
 
-export interface PersonalInfo {
-  nombre: string;
-  cargo: string;
-  email: string;
-  telefono: string;
-  linkedin: string;
-  ubicacion: string;
-  website: string;
-  foto?: string;
-}
-
-export interface ExperienceItem {
-  id: string;
-  empresa: string;
-  cargo: string;
-  ubicacion: string;
-  fechaInicio: string;
-  fechaFin: string;
-  actual: boolean;
-  bullets: string[];
-}
-
-export interface ProjectItem {
-  id: string;
-  nombre: string;
-  descripcion: string;
-  url: string;
-}
-
-export interface EducationItem {
-  id: string;
-  institucion: string;
-  titulo: string;
-  campo: string;
-  fechaInicio: string;
-  fechaFin: string;
-  logros: string[];
-}
-
-export interface SkillGroups {
-  languages: string[];
-  frameworks: string[];
-  databases: string[];
-  tools: string[];
-  practices: string[];
-}
-
-export interface LanguageItem {
-  id: string;
-  idioma: string;
-  nivel: string;
-}
-
-export interface CertificationItem {
-  id: string;
-  nombre: string;
-  emisor: string;
-  fecha: string;
-  url: string;
-}
-
-export type SectionId =
-  | "resumen"
-  | "habilidades"
-  | "experiencia"
-  | "proyectos"
-  | "educacion"
-  | "certificados"
-  | "idiomas";
-
-export interface CVLayout {
-  order: SectionId[];
-  hidden: SectionId[];
-}
-
-/** Borrador del editor. Compatible con cv-editor-draft de nan.builders + layout/certificados. */
-export interface CVData {
-  personalInfo: PersonalInfo;
-  resumen: string;
-  experiencia: ExperienceItem[];
-  proyectos: ProjectItem[];
-  educacion: EducationItem[];
-  habilidades: SkillGroups;
-  idiomas: LanguageItem[];
-  certificados: CertificationItem[];
-  layout: CVLayout;
-}
-
-export interface FormatSignals {
-  file_type: string;
-  page_count: number;
-  has_tables: boolean;
-  has_images: boolean;
-  has_multi_column: boolean;
-  char_count: number;
-  extraction_quality: "good" | "poor" | "empty";
-}
-
-export interface ScoreBreakdown {
-  overall: number;
-  keywords: number;
-  format: number;
-  experience: number;
-  stack: number;
-  label: string;
-  summary: string;
-}
-
-export interface AnalysisStats {
-  words: number;
-  pages: number;
-  keyword_density: number;
-}
-
-export interface Improvement {
-  severity: Severity;
-  title: string;
-  items: string[];
-}
-
-export interface AnalysisResult {
-  cv: CVData;
-  score: ScoreBreakdown;
-  stats: AnalysisStats;
-  improvements: Improvement[];
-  seniority: string;
-  skills_detected: string[];
-  format_signals: FormatSignals;
-  model: string;
-}
+// Los tipos de datos viven en `shared/` (schemas Zod comunes con el backend).
+export type {
+  AnalysisResult,
+  AnalysisStats,
+  CertificationItem,
+  CvLang,
+  CVData,
+  CVLayout,
+  EducationItem,
+  ExperienceItem,
+  FormatSignals,
+  Improvement,
+  LanguageItem,
+  PersonalInfo,
+  ProjectItem,
+  ScoreBreakdown,
+  SectionId,
+  Severity,
+  SkillGroups,
+} from "@open-ats-killer/shared";
+export { DEFAULT_SECTION_ORDER, newId };
 
 export interface HealthResponse {
   ok: boolean;
@@ -169,10 +66,6 @@ export function emptyCV(): CVData {
   };
 }
 
-export function newId(prefix: string): string {
-  return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 export function emptyExperience(): ExperienceItem {
   return {
     id: newId("exp"),
@@ -209,16 +102,6 @@ export function emptyLanguage(): LanguageItem {
 export function emptyCertification(): CertificationItem {
   return { id: newId("cert"), nombre: "", emisor: "", fecha: "", url: "" };
 }
-
-export const DEFAULT_SECTION_ORDER: SectionId[] = [
-  "resumen",
-  "habilidades",
-  "experiencia",
-  "proyectos",
-  "educacion",
-  "certificados",
-  "idiomas",
-];
 
 export function defaultLayout(): CVLayout {
   return { order: [...DEFAULT_SECTION_ORDER], hidden: [] };
