@@ -9,7 +9,17 @@ import { parseLinkedInPdf } from "../src/parsers/linkedin-pdf";
 import { parsePdf } from "../src/parsers/pdf";
 import { parseText } from "../src/parsers/text";
 import { computeStats } from "../src/scoring/stats";
-import { boxedPdf, helloPdf, imagePdf, linkedinLikePdf, tablePdf, twoColumnPdf } from "./fixtures/make-pdf";
+import {
+  boxedPdf,
+  helloPdf,
+  imageOnlyPdf,
+  imagePdf,
+  linkedinLikePdf,
+  sidebarPdf,
+  singleColumnWithDatesPdf,
+  tablePdf,
+  twoColumnPdf,
+} from "./fixtures/make-pdf";
 
 const enc = new TextEncoder();
 const settings = loadSettings({});
@@ -59,7 +69,13 @@ describe("parsePdf", () => {
 
   it("detecta varias columnas", async () => {
     expect((await parsePdf(twoColumnPdf())).signals.has_multi_column).toBe(true);
+    expect((await parsePdf(sidebarPdf())).signals.has_multi_column).toBe(true);
+    expect((await parsePdf(linkedinLikePdf())).signals.has_multi_column).toBe(true);
     expect((await parsePdf(helloPdf())).signals.has_multi_column).toBe(false);
+  });
+
+  it("fechas alineadas a la derecha no son una segunda columna", async () => {
+    expect((await parsePdf(singleColumnWithDatesPdf())).signals.has_multi_column).toBe(false);
   });
 });
 
@@ -134,6 +150,14 @@ describe("parseUpload", () => {
 
   it("PDF sin texto → 422", async () => {
     await expect(parseUpload(file("not a pdf", "cv.pdf"), settings)).rejects.toMatchObject({ status: 422 });
+  });
+
+  it("PDF solo de imágenes → 422 explicando cómo regenerarlo", async () => {
+    const err = await parseUpload(file(imageOnlyPdf(), "cv.pdf", "application/pdf"), settings).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(422);
+    expect(err.detail).toMatch(/solo una imagen/);
+    expect(err.detail).toMatch(/Descargar PDF/);
   });
 
   it("parsea un PDF subido", async () => {

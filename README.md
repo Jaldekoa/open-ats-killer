@@ -11,7 +11,7 @@ Sin cuenta. El servidor no guarda el archivo ni tu API key: el CV vive en la mem
 - Extrae el CV al mismo JSON que guarda [cv.nan.builders](https://cv.nan.builders/editor) en `localStorage` (`personalInfo`, `experiencia`, `habilidades` por grupos, etc.).
 - Informe ATS: anillo, relato, palabras/páginas/densidad, skills y mejoras ALTA / MEDIA / BAJA.
 - Editor: campos a la izquierda, plantilla Harvard (Daniel Blanco) a la derecha. Vista previa en hojas A4 si el CV ocupa más de una página.
-- Recalcula la nota **solo** al pulsar «Recalcular nota con IA» (o al subir el archivo). Traduce con IA. Exporta Markdown y un PDF A4 **solo del CV**.
+- Recalcula la nota **solo** al pulsar «Recalcular nota con IA» (o al subir el archivo). Traduce con IA. Exporta Markdown y un PDF A4 **solo del CV**, con texto real (no una imagen) para que los ATS lo lean: se genera con el diálogo de impresión del navegador («Guardar como PDF»).
 - Ordena y oculta secciones. Foto circular en cabecera si la subes. Sección de certificados.
 - **LinkedIn**: sube el PDF del perfil y mejora titular, About y visibilidad.
 - **CV vs oferta**: keywords que faltan y cambios concretos en el CV.

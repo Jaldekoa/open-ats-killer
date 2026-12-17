@@ -156,6 +156,11 @@ export function boxedPdf(): Uint8Array {
   return makePdf([{ texts: [{ x: 60, top: 60, text: "Ana Perez" }], rects: [[50, 50, 300, 40]] }]);
 }
 
+/** Como los PDFs que exportaba el editor antes: solo una imagen, sin capa de texto. */
+export function imageOnlyPdf(): Uint8Array {
+  return makePdf([{ image: true }, { image: true }]);
+}
+
 export function imagePdf(): Uint8Array {
   return makePdf([{ texts: [{ x: 60, top: 60, text: "Ana Perez con foto" }], image: true }]);
 }
@@ -164,8 +169,39 @@ export function imagePdf(): Uint8Array {
 export function twoColumnPdf(): Uint8Array {
   const texts: PdfText[] = [];
   for (let i = 0; i < 12; i++) {
-    texts.push({ x: 40, top: 80 + i * 16, text: `Habilidad numero ${i} con Python` });
-    texts.push({ x: 340, top: 80 + i * 16, text: `Logro ${i} en la empresa Acme Corp` });
+    texts.push({ x: 40, top: 80 + i * 16, text: `Habilidad numero ${i} con Python y Django` });
+    texts.push({ x: 340, top: 80 + i * 16, text: `Logro ${i} en la empresa Acme Corp con APIs` });
+  }
+  return makePdf([{ texts }]);
+}
+
+/** Barra lateral izquierda con skills cortas y cuerpo largo al lado. */
+export function sidebarPdf(): Uint8Array {
+  const texts: PdfText[] = [];
+  const skills = ["Python", "Docker", "Kafka", "SQL", "Git", "AWS", "Linux", "Go"];
+  for (let i = 0; i < 12; i++) {
+    if (skills[i]) texts.push({ x: 30, top: 80 + i * 16, text: skills[i] });
+    texts.push({ x: 220, top: 80 + i * 16, text: `Desarrolle servicios de pagos ${i} con Python y Kafka para Acme` });
+  }
+  return makePdf([{ texts }]);
+}
+
+/** Plantilla de una columna: empresa a la izquierda, fechas y ciudad alineadas a la derecha. */
+export function singleColumnWithDatesPdf(): Uint8Array {
+  const texts: PdfText[] = [{ x: 240, top: 40, text: "Ana Perez Gomez", size: 18 }];
+  for (let job = 0; job < 6; job++) {
+    const top = 80 + job * 100;
+    texts.push({ x: 50, top, text: `Empresa ${job} S.L.` });
+    texts.push({ x: 470, top, text: "Enero de 2020 - Actualidad" });
+    texts.push({ x: 50, top: top + 14, text: "Backend Engineer" });
+    texts.push({ x: 500, top: top + 14, text: "Madrid, Espana" });
+    for (let b = 0; b < 3; b++) {
+      texts.push({
+        x: 60,
+        top: top + 30 + b * 14,
+        text: "Disene e implemente APIs REST con Python, FastAPI y PostgreSQL para miles de usuarios.",
+      });
+    }
   }
   return makePdf([{ texts }]);
 }

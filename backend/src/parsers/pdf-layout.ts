@@ -243,13 +243,70 @@ export function groupLines(runs: PdfWord[], yTol = 3): string[] {
   return lines;
 }
 
-/** Igual que `_looks_multicolumn` de la versión Python. */
+/**
+ * Fragmentos de una línea separados por huecos grandes: «Empresa ……… 2020 – 2022»
+ * son dos fragmentos; una frase normal es uno solo.
+ */
+function lineSegmentsByLine(runs: PdfWord[], yTol = 3): PdfWord[][][] {
+  const words = runs.flatMap(runWords).sort((a, b) => a.top - b.top || a.x0 - b.x0);
+  const lines: PdfWord[][] = [];
+  for (const w of words) {
+    const line = lines.at(-1);
+    if (line && Math.abs(line[0].top - w.top) <= yTol) line.push(w);
+    else lines.push([w]);
+  }
+  const out: PdfWord[][][] = [];
+  for (const line of lines) {
+    line.sort((a, b) => a.x0 - b.x0);
+    const segments: PdfWord[][] = [];
+    let current: PdfWord[] = [];
+    for (const w of line) {
+      const prev = current.at(-1);
+      if (prev && w.x0 - prev.x1 > Math.max(prev.size, w.size) * 2.5) {
+        segments.push(current);
+        current = [];
+      }
+      current.push(w);
+    }
+    if (current.length) segments.push(current);
+    out.push(segments);
+  }
+  return out;
+}
+
+/**
+ * ¿Maqueta a varias columnas? Se busca una columna de texto que no empieza en el
+ * margen izquierdo, o una barra lateral a la derecha:
+ * - Columna interior: ≥ 8 fragmentos que arrancan en la misma x (alineados a la
+ *   izquierda), lejos del margen, con al menos 5 de texto corrido (≥ 30 caracteres).
+ *   Las líneas centradas (nombre, contacto) empiezan cada una en una x distinta y
+ *   no forman columna, y una rejilla corta etiqueta/valor («Lenguajes: Java, …»)
+ *   se queda por debajo del umbral.
+ * - Barra lateral derecha: ≥ 5 fragmentos largos que acaban antes de media página
+ *   con otro bloque a su derecha en la misma línea.
+ * Las fechas o ciudades alineadas a la derecha de una plantilla de una columna son
+ * cortas y no cuentan. (La versión Python contaba palabras sueltas en cada mitad
+ * y las confundía con una segunda columna.)
+ */
 export function looksMulticolumn(page: PdfPage): boolean {
-  const words = page.runs.flatMap(runWords);
-  if (words.length < 30) return false;
   const width = page.width || 1;
-  const left = words.filter((w) => w.x0 < width * 0.42).length;
-  const right = words.filter((w) => w.x0 > width * 0.52).length;
-  if (left < 15 || right < 15) return false;
-  return Math.min(left, right) / Math.max(left, right) > 0.35;
+  const LONG = 30;
+  const ALIGN_TOL = 2;
+  const inner: { x0: number; long: boolean }[] = [];
+  let rightSidebar = 0;
+  for (const segs of lineSegmentsByLine(page.runs)) {
+    segs.forEach((seg, i) => {
+      const chars = seg.map((w) => w.text).join(" ").length;
+      const x0 = seg[0].x0;
+      const x1 = seg.at(-1)!.x1;
+      if (x0 > width * 0.25 && chars >= 12) inner.push({ x0, long: chars >= LONG });
+      if (chars >= LONG && x1 < width * 0.62 && i < segs.length - 1) rightSidebar++;
+    });
+  }
+  if (rightSidebar >= 5) return true;
+  for (const { x0 } of inner) {
+    const aligned = inner.filter((s) => Math.abs(s.x0 - x0) <= ALIGN_TOL);
+    if (aligned.length >= 8 && aligned.filter((s) => s.long).length >= 5) return true;
+  }
+  return false;
 }

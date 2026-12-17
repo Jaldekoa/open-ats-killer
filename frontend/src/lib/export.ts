@@ -1,5 +1,3 @@
-import html2canvas from "html2canvas-pro";
-import { jsPDF } from "jspdf";
 import { CV_SHEET_CSS } from "./cvSheetCss";
 import { A4_HEIGHT_PX, A4_WIDTH_PX, paginateSheet, waitForImages } from "./paginate";
 import { flattenSkills, isSectionVisible, normalizeLayout } from "./types";
@@ -101,7 +99,35 @@ export function downloadMarkdown(cv: CVData): void {
 const FONT_HREF =
   "https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap";
 
-/** Genera un PDF A4 solo con la hoja del CV (no la web). Una captura por página A4. */
+/**
+ * Hoja de impresión: A4 sin márgenes (así el navegador no añade cabecera ni pie
+ * con la URL y la fecha), una página por `.cv-sheet-page` y los colores tal cual.
+ * La altura se recorta una décima de milímetro para que el redondeo no cree
+ * una página en blanco entre hojas.
+ */
+export const PRINT_CSS = `
+@page { size: A4; margin: 0; }
+html, body { margin: 0; padding: 0; background: #fff; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cv-sheet-page {
+  height: 296.9mm !important;
+  min-height: 0 !important;
+  max-height: 296.9mm !important;
+  box-shadow: none !important;
+  break-after: page;
+  page-break-after: always;
+}
+.cv-sheet-page:last-child { break-after: auto; page-break-after: auto; }
+`;
+
+/**
+ * Exporta el CV a PDF con el motor de impresión del navegador.
+ *
+ * Antes se hacía una captura (html2canvas → jsPDF) y el PDF era una imagen:
+ * un ATS no podía leer ni una palabra. Ahora se imprime la misma hoja paginada
+ * que se ve en la vista previa, así que el PDF lleva texto real y seleccionable,
+ * con las fuentes incrustadas. El usuario elige «Guardar como PDF» en el diálogo.
+ */
 export async function downloadPDF(cv: CVData): Promise<void> {
   const live = document.querySelector<HTMLElement>(".cv-sheet-source") || document.querySelector<HTMLElement>(".cv-sheet");
   if (!live) throw new Error("No se encontró la hoja del CV.");
@@ -111,14 +137,19 @@ export async function downloadPDF(cv: CVData): Promise<void> {
   iframe.style.cssText = `position:fixed;left:-10000px;top:0;width:${A4_WIDTH_PX}px;height:${A4_HEIGHT_PX}px;border:0;background:#fff;`;
   document.body.appendChild(iframe);
 
+  let removeLater = false;
   try {
     const idoc = iframe.contentDocument;
-    if (!idoc) throw new Error("No se pudo preparar la hoja de impresión.");
+    const iwin = iframe.contentWindow;
+    if (!idoc || !iwin) throw new Error("No se pudo preparar la hoja de impresión.");
+    // El título es el nombre de archivo que propone el diálogo «Guardar como PDF».
+    const name = (cv.personalInfo.nombre || "cv").replace(/\s+/g, "-");
     idoc.open();
-    idoc.write(`<!doctype html><html><head>
+    idoc.write(`<!doctype html><html lang="es"><head>
       <meta charset="utf-8" />
+      <title>${escapeHtml(name)}</title>
       <link rel="stylesheet" href="${FONT_HREF}" />
-      <style>html,body{margin:0;padding:0;background:#fff;} ${CV_SHEET_CSS}</style>
+      <style>${CV_SHEET_CSS} ${PRINT_CSS}</style>
     </head><body></body></html>`);
     idoc.close();
 
@@ -137,38 +168,49 @@ export async function downloadPDF(cv: CVData): Promise<void> {
     clone.style.pointerEvents = "none";
     idoc.body.appendChild(clone);
 
+    await waitForStylesheets(idoc);
     if (idoc.fonts?.ready) await idoc.fonts.ready;
     await waitForImages(clone);
     await new Promise((r) => setTimeout(r, 80));
 
+    // Misma paginación que la vista previa: las secciones no se parten a medias.
     const pages = paginateSheet(clone, idoc);
     clone.remove();
     if (!pages.length) throw new Error("No se pudo paginar el CV.");
-
-    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-    for (let i = 0; i < pages.length; i++) {
-      const page = pages[i];
+    for (const page of pages) {
       page.style.boxShadow = "none";
       idoc.body.appendChild(page);
-      iframe.style.height = `${A4_HEIGHT_PX}px`;
-      const canvas = await html2canvas(page, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-        width: A4_WIDTH_PX,
-        height: A4_HEIGHT_PX,
-        windowWidth: A4_WIDTH_PX,
-        windowHeight: A4_HEIGHT_PX,
-      });
-      if (i > 0) pdf.addPage();
-      pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, 210, 297);
-      page.remove();
     }
+    await waitForImages(idoc.body);
 
-    const name = (cv.personalInfo.nombre || "cv").replace(/\s+/g, "-");
-    pdf.save(`${name}.pdf`);
+    removeLater = true;
+    const cleanup = () => iframe.remove();
+    iwin.addEventListener("afterprint", () => setTimeout(cleanup, 0), { once: true });
+    // Por si el navegador no emite `afterprint` (o print() no bloquea).
+    setTimeout(cleanup, 5 * 60_000);
+    iwin.focus();
+    iwin.print();
   } finally {
-    iframe.remove();
+    if (!removeLater) iframe.remove();
   }
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
+}
+
+/** Espera a que cargue la hoja de Google Fonts (si no carga, se usa la fuente de reserva). */
+function waitForStylesheets(doc: Document): Promise<void> {
+  const links = Array.from(doc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'));
+  return Promise.all(
+    links.map(
+      (link) =>
+        new Promise<void>((resolve) => {
+          if (link.sheet) return resolve();
+          link.addEventListener("load", () => resolve(), { once: true });
+          link.addEventListener("error", () => resolve(), { once: true });
+          setTimeout(resolve, 3000);
+        }),
+    ),
+  ).then(() => undefined);
 }

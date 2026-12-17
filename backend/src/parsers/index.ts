@@ -65,6 +65,15 @@ export async function parseUpload(file: File, settings: Settings): Promise<Parse
     }
   } else parsed = parseText(data, kind);
 
+  if (parsed.signals.extraction_quality === "empty" && kind === "pdf" && parsed.signals.has_images) {
+    throw new ApiError(
+      422,
+      "Este PDF es solo una imagen: no tiene texto que se pueda leer, y un ATS tampoco podría. " +
+        "Si lo descargaste del editor de Open ATS Killer antes de esta versión, abre el editor (tu borrador sigue " +
+        "en este navegador) y vuelve a pulsar «Descargar PDF»: ahora el PDF lleva texto real. " +
+        "Si no, sube el DOCX o el PDF original.",
+    );
+  }
   if (parsed.signals.extraction_quality === "empty") {
     throw new ApiError(
       422,

@@ -199,7 +199,7 @@ export default function EditorApp() {
                 }}
                 className="flex-1 rounded-xl bg-navy py-2 text-xs font-semibold text-white disabled:opacity-50"
               >
-                {busy === "pdf" ? "Generando PDF…" : "Descargar PDF"}
+                {busy === "pdf" ? "Preparando PDF…" : "Descargar PDF"}
               </button>
               <button
                 type="button"
@@ -209,6 +209,9 @@ export default function EditorApp() {
                 Markdown
               </button>
             </div>
+            <p className="mt-2 text-[11px] leading-snug text-muted">
+              PDF con texto real, legible por los ATS. En el diálogo elige «Guardar como PDF».
+            </p>
             {error && <p className="mt-2 text-xs text-alta">{error}</p>}
             <button
               type="button"
