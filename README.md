@@ -1,103 +1,144 @@
 # Open ATS Killer
 
-Versión **libre y gratuita** de [ATS Killer](https://cv.nan.builders/). Analiza y edita un CV **en local**: subes PDF, DOCX, TXT o Markdown; Ollama extrae los datos y calcula una nota ATS; a la izquierda editas los campos y a la derecha ves el CV en una plantilla de una columna.
+Versión **libre y gratuita** de [ATS Killer](https://cv.nan.builders/). Analiza y edita un CV con la IA que elijas: subes PDF, DOCX, TXT o Markdown; el modelo extrae los datos y calcula una nota ATS; a la izquierda editas los campos y a la derecha ves el CV en una plantilla de una columna.
 
-Sin cuenta. El archivo no se guarda en ningún servidor: solo vive en la memoria de la petición y, si quieres seguir editando, en el `localStorage` del navegador.
+Funciona con **Anthropic (Claude)**, **OpenAI (ChatGPT)**, **Google (Gemini)** o un modelo local con **Ollama**. Con los tres primeros pones tu propia API key en la web; con Ollama todo se queda en tu máquina.
 
-## Qué hace (v1)
+Sin cuenta. El servidor no guarda el archivo ni tu API key: el CV vive en la memoria de la petición y se manda solo al proveedor de IA que elijas. Si quieres seguir editando, el borrador queda en el `localStorage` del navegador.
+
+## Qué hace
 
 - Extrae el CV al mismo JSON que guarda [cv.nan.builders](https://cv.nan.builders/editor) en `localStorage` (`personalInfo`, `experiencia`, `habilidades` por grupos, etc.).
 - Informe ATS: anillo, relato, palabras/páginas/densidad, skills y mejoras ALTA / MEDIA / BAJA.
 - Editor: campos a la izquierda, plantilla Harvard (Daniel Blanco) a la derecha. Vista previa en hojas A4 si el CV ocupa más de una página.
-- Recalcula la nota **solo** al pulsar «Recalcular nota con IA» (o al subir el archivo). Traduce con Ollama. Exporta Markdown y un PDF A4 **solo del CV**.
+- Recalcula la nota **solo** al pulsar «Recalcular nota con IA» (o al subir el archivo). Traduce con IA. Exporta Markdown y un PDF A4 **solo del CV**.
 - Ordena y oculta secciones. Foto circular en cabecera si la subes. Sección de certificados.
 - **LinkedIn**: sube el PDF del perfil y mejora titular, About y visibilidad.
 - **CV vs oferta**: keywords que faltan y cambios concretos en el CV.
 - **Analizar oferta**: lo que dice, lo que no dice y si merece tu tiempo.
 
-No compara contra una oferta. No publica en LinkedIn.
+No publica en LinkedIn.
 
 ## Requisitos
 
-- [Docker](https://docs.docker.com/get-docker/) (Compose v2)
-- [Ollama](https://ollama.com) en el **host**, con al menos un modelo descargado
+- [Node.js](https://nodejs.org) 22 o superior (con npm).
+- Una de estas dos cosas:
+  - Una API key de [Anthropic](https://platform.claude.com/settings/keys), [OpenAI](https://platform.openai.com/api-keys) o [Google AI Studio](https://aistudio.google.com/apikey).
+  - [Ollama](https://ollama.com) en tu máquina con al menos un modelo descargado.
 
-Ollama no corre dentro de Compose: así se reutilizan los modelos que ya tienes en el disco.
+Para Ollama:
 
 ```bash
-# Fedora / RHEL / Linux
+# Linux
 curl -fsSL https://ollama.com/install.sh | sh
 ollama serve          # si no corre ya como servicio
 ollama pull qwen2.5:7b
 ```
 
-En Windows, instala [Ollama](https://ollama.com/download) y el modelo desde PowerShell: `ollama pull qwen2.5:7b`.
+En Windows y macOS, instala [Ollama](https://ollama.com/download) y descarga el modelo: `ollama pull qwen2.5:7b`.
 
 ## Arranque
 
 ```bash
-git clone <este-repo> ats-killer
-cd ats-killer
+git clone <este-repo> open-ats-killer
+cd open-ats-killer
 
-copy .env.example .env          # Windows
+npm install
+
+copy .env.example .env          # Windows (opcional: sin .env se usan los valores por defecto)
 # cp .env.example .env          # Linux / macOS
 
-docker compose up --build
+npm run dev
 ```
 
-Abre [http://127.0.0.1:4321](http://127.0.0.1:4321). Si no tienes un CV a mano, usa «Ver ejemplo» o sube `examples/lucia-navarro.md`. Extraer y puntuar un archivo real exige Ollama en marcha en el host.
+`npm run dev` arranca los dos servicios a la vez con `concurrently`: el backend en `:8000` y la web en `:4321`. Abre [http://127.0.0.1:4321](http://127.0.0.1:4321).
 
-El modelo por defecto sale de `OLLAMA_MODEL` en el `.env` de la **raíz**. En la landing puedes cambiarlo entre los tags que liste `ollama list`; esa elección vive en el navegador y no pisa el `.env`.
+Arriba a la derecha está el botón **Proveedor de IA**: elige proveedor, pega tu API key (o la dirección de Ollama) y el modelo. La lista de modelos se la pide al propio proveedor, así que siempre está al día. La primera vez se preselecciona Ollama con el modelo de `OLLAMA_MODEL` si lo tienes descargado.
 
-Variables en `.env.example`. Las más útiles:
+Si no tienes un CV a mano, usa «Ver ejemplo de análisis» o sube `examples/lucia-navarro.md`.
+
+### La API key
+
+- Por defecto la key solo dura mientras tengas la pestaña abierta (`sessionStorage`).
+- Si marcas «Recordar en este navegador», se guarda en `localStorage` hasta que pulses «Borrar keys guardadas». No lo marques en un equipo compartido.
+- Viaja en una cabecera con cada petición al backend, que la reenvía al proveedor. El backend no la guarda ni la escribe en los logs.
+
+### Variables
+
+Todas están en `.env.example`, en la raíz. Las más útiles:
 
 | Variable | Default | Qué es |
 | --- | --- | --- |
-| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Dónde escucha Ollama en el host. Dentro de Docker se reescribe a `host.docker.internal`. |
-| `OLLAMA_MODEL` | `qwen2.5:7b` | Modelo por defecto |
-| `OLLAMA_TEMPERATURE` | `0` | `0` deja la nota estable. **`1` aumenta la variabilidad**, no la reduce. |
+| `LLM_PROVIDERS` | `anthropic,openai,google,ollama` | Proveedores que ofrece la web |
+| `LLM_DEFAULT_PROVIDER` | `ollama` | Proveedor preseleccionado la primera vez |
+| `LLM_TEMPERATURE` | `0` | `0` deja la nota estable. **`1` aumenta la variabilidad**, no la reduce. Se aplica a Ollama y a los modelos de OpenAI que no son de razonamiento. |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Dónde escucha Ollama |
+| `OLLAMA_ALLOW_CUSTOM_URL` | `true` | Si la web puede indicar otro host de Ollama |
+| `OLLAMA_MODEL` | `qwen2.5:7b` | Modelo de Ollama preseleccionado |
 | `MAX_UPLOAD_MB` | `5` | Tope de subida |
 
-No copies el `.env` a `apps/api/.env`: la API y Compose leen el de la raíz.
+Aquí no van API keys.
 
 ## Monorepo
 
+Tres workspaces de npm:
+
 ```
-ats-killer/
-  docker-compose.yml
-  apps/api/             FastAPI + LangChain + Ollama
-    prompts/            extract.md, score.md, translate.md  ← edítalos
-  apps/web/             Astro + React (islas)
+open-ats-killer/
+  package.json          workspaces + `npm run dev` (concurrently)
+  shared/               schemas Zod y tipos comunes (CV, informes, proveedores)
+  backend/              Hono + LangChain.js
+    prompts/            extract.md, score.md, translate.md, …  ← edítalos
+    src/app.ts          rutas /api/*
+    src/llm/            proveedores, JSON y errores
+    src/parsers/        PDF (pdfjs/unpdf), DOCX (mammoth), texto, LinkedIn
+    src/server.ts       arranque en Node
+    src/worker.ts       arranque en Cloudflare Workers (aún sin desplegar)
+  frontend/             Astro + React (islas)
+```
+
+Otros comandos:
+
+```bash
+npm test              # tests de los tres workspaces
+npm run typecheck     # TypeScript en los tres workspaces
+npm run build         # build estático del frontend
+npm run dev:api       # solo el backend
+npm run dev:web       # solo el frontend
 ```
 
 ### Prompts
 
-La extracción, la nota y la traducción salen del modelo. LangChain fuerza un JSON con el schema de Pydantic (`with_structured_output`).
+La extracción, la nota, la traducción y los informes salen del modelo. El modelo responde JSON; el backend lo repara si llega cortado, reintenta si no es JSON y lo valida con los schemas de `shared/`.
 
-Los textos viven en `apps/api/prompts/*.md`, con encabezados `# System` y `# User`. Un `{placeholder}` se rellena en Python. No hace falta tocar código para cambiar el criterio de la nota.
+Los textos viven en `backend/prompts/*.md`, con encabezados `# System` y `# User`. Un `{placeholder}` se rellena en el backend (`{{` y `}}` son llaves literales). En local se leen en cada petición: no hace falta reiniciar ni tocar código para cambiar el criterio de la nota.
 
 `score.md` es agnóstico al idioma del CV: puntúa igual un currículum en español o en inglés y responde en el idioma del documento. Las listas de tecnologías del markdown son **ejemplos** para clasificar skills, no un diccionario cerrado.
 
-Temperatura: deja `OLLAMA_TEMPERATURE=0`. Con `1` el mismo CV puede salir 72 y luego 84.
+Temperatura: deja `LLM_TEMPERATURE=0` con Ollama. Con `1` el mismo CV puede salir 72 y luego 84.
 
 ### API
 
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
-| `GET` | `/api/health` | ¿Ollama vivo? Lista los modelos instalados y comprueba el activo. |
+| `GET` | `/api/health` | Estado del servidor y proveedores disponibles |
+| `GET` | `/api/models` | Modelos que ofrece el proveedor con esa key (o en ese Ollama) |
 | `POST` | `/api/analyze` | Archivo → CV estructurado + informe del modelo |
 | `POST` | `/api/score` | JSON del CV → nota del modelo |
 | `POST` | `/api/translate` | Traduce el borrador a `en` o `es` |
+| `POST` | `/api/linkedin` | PDF de LinkedIn → informe del perfil |
+| `POST` | `/api/match`, `/api/match/file` | CV vs oferta |
+| `POST` | `/api/oferta`, `/api/oferta/file` | Análisis de una oferta (texto, URL o archivo) |
 
-Cabecera opcional `X-Ollama-Model`: usa ese tag en la petición en vez del `OLLAMA_MODEL` del `.env`.
+El proveedor va en cabeceras: `X-LLM-Provider` (`anthropic`, `openai`, `google` u `ollama`), `X-LLM-Model`, `X-LLM-Key` y, para Ollama, `X-Ollama-Url`. Los errores salen como `{ "detail": "…" }`.
 
 El borrador vive en el navegador bajo `ats-killer:cv-editor-draft`. La forma del JSON está en `examples/localhost-cv-editor-draft.txt`.
 
-El parseo (pdfplumber / python-docx) va primero. El LLM solo ve texto. Un PDF escaneado sin capa de texto fallará: el OCR queda fuera de la v1. La nota la asigna el modelo; el editor no la cambia al teclear.
+El parseo va primero y el LLM solo ve texto. Un PDF escaneado sin capa de texto fallará: el OCR queda fuera. La nota la asigna el modelo; el editor no la cambia al teclear.
 
 ### Frontend
 
-Astro sirve la landing y el editor. Las partes interactivas son islas React. En Compose, nginx en `:4321` proxea `/api` al backend.
+Astro sirve la landing y el editor como sitio estático. Las partes interactivas son islas React. En desarrollo, Vite hace de proxy de `/api` al backend en `:8000`.
 
 ## Licencia
 

@@ -1,1 +1,0 @@
-"""Open ATS Killer API."""

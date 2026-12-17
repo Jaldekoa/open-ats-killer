@@ -7,6 +7,7 @@ import { resolveNombre } from "../src/chains/others";
 import { fixGreeting } from "../src/chains/score";
 import { loadSettings, type Settings } from "../src/config";
 import type { LlmContext } from "../src/llm/context";
+import { normalizeOllamaTag } from "../src/llm/models";
 import { fsPromptSource } from "../src/node/prompt-source";
 import { htmlToText, isBlockedHost } from "../src/offer-input";
 import { helloPdf, linkedinLikePdf } from "./fixtures/make-pdf";
@@ -331,6 +332,24 @@ describe("helpers de las cadenas", () => {
     expect(out.habilidades).toEqual({ tools: ["Go"] });
     expect(out.proyectos).toEqual([{ nombre: "X", descripcion: "Y" }]);
     expect(out).not.toHaveProperty("layout");
+  });
+
+  it("coerceExtracted mapea alias de datos personales y experiencia", () => {
+    const cv = CVDataSchema.parse(
+      coerceExtracted({
+        personal: { full_name: "Ana Pérez", title: "Backend" },
+        experience: [{ company: "Acme", puesto: "Dev", descripcion: "- Hizo algo\n- Otra cosa" }],
+        skills: { languages: ["Python"], tools: ["Docker"] },
+      }),
+    );
+    expect(cv.personalInfo).toMatchObject({ nombre: "Ana Pérez", cargo: "Backend" });
+    expect(cv.experiencia[0]).toMatchObject({ empresa: "Acme", cargo: "Dev", bullets: ["Hizo algo", "Otra cosa"] });
+    expect(cv.habilidades.languages).toEqual(["Python"]);
+  });
+
+  it("etiquetas de Ollama con y sin :latest", () => {
+    expect(normalizeOllamaTag("llama3.1:latest")).toBe(normalizeOllamaTag("llama3.1"));
+    expect(normalizeOllamaTag("qwen2.5:7b")).not.toBe(normalizeOllamaTag("qwen2.5:32b"));
   });
 
   it("fixGreeting y resolveNombre", () => {

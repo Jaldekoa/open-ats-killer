@@ -1,25 +1,17 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-dist/
-build/
-*.egg
-
 # Node
 node_modules/
 .astro/
 dist/
 .vite/
+.wrangler/
+
+# Vitest / cobertura
+coverage/
 
 # Env / local
 .env
 .env.local
+.dev.vars
 *.local
 
 # OS / editors
@@ -33,4 +25,4 @@ Thumbs.db
 tmp/
 .cache/
 *.pdf
-!apps/web/public/**
+!frontend/public/**
