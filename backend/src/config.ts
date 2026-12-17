@@ -71,7 +71,7 @@ export function loadSettings(env: EnvVars): Settings {
     ollamaModel: (env.OLLAMA_MODEL || "qwen2.5:7b").trim(),
     // 8192 se queda corto: el prompt de la nota + 8 mejoras trunca el JSON.
     ollamaNumCtx: num(env.OLLAMA_NUM_CTX, 16384),
-    temperature: num(env.LLM_TEMPERATURE, 0),
+    temperature: num(env.LLM_TEMPERATURE ?? env.OLLAMA_TEMPERATURE, 0),
     maxTokens: num(env.LLM_MAX_TOKENS, 16000),
     maxUploadMb: num(env.MAX_UPLOAD_MB, 5),
     maxChars: num(env.MAX_CHARS, 14000),

@@ -1,6 +1,7 @@
-import { loadOllamaModel } from "./storage";
+import { LLM_HEADERS, type HealthResponse, type ModelsResponse, type ProviderId } from "@open-ats-killer/shared";
 import type { LinkedInResult, MatchResult, OfferResult } from "./extraTypes";
-import type { AnalysisResult, CVData, CvLang, FormatSignals, HealthResponse } from "./types";
+import { llmHeaders } from "./llmSettings";
+import type { AnalysisResult, CVData, CvLang, FormatSignals } from "./types";
 
 function payloadCV(cv: CVData): CVData {
   return {
@@ -9,10 +10,10 @@ function payloadCV(cv: CVData): CVData {
   };
 }
 
+/** Añade la configuración del LLM (proveedor, modelo, key, host de Ollama) a la petición. */
 function withApiHeaders(init?: RequestInit): RequestInit {
   const headers = new Headers(init?.headers);
-  const model = loadOllamaModel();
-  if (model) headers.set("X-Ollama-Model", model);
+  for (const [name, value] of Object.entries(llmHeaders())) headers.set(name, value);
   return { ...init, headers };
 }
 
@@ -21,26 +22,47 @@ function apiFetch(input: string, init?: RequestInit): Promise<Response> {
 }
 
 async function readError(res: Response): Promise<string> {
-  if (res.status === 504) {
-    return "El modelo tardó demasiado. Prueba un modelo más pequeño o vuelve a intentarlo.";
-  }
   try {
     const data = await res.json();
     if (typeof data.detail === "string") return data.detail;
-    if (Array.isArray(data.detail)) {
-      return data.detail.map((d: { msg?: string }) => d.msg || JSON.stringify(d)).join(" ");
-    }
   } catch {
-    /* ignore */
+    /* sin cuerpo JSON (p. ej. el proxy cortó la conexión) */
+  }
+  if (res.status === 504) {
+    return "El modelo tardó demasiado. Prueba un modelo más rápido o vuelve a intentarlo.";
+  }
+  if (res.status === 502 || res.status === 503) {
+    return "No se pudo contactar con la API. ¿Está arrancado el backend (npm run dev)?";
   }
   return `Error ${res.status}`;
 }
 
 export async function fetchHealth(): Promise<HealthResponse> {
-  const res = await apiFetch("/api/health");
+  let res: Response;
+  try {
+    res = await fetch("/api/health");
+  } catch {
+    throw new Error("No se pudo contactar con la API. ¿Está arrancado el backend (npm run dev)?");
+  }
   if (!res.ok) throw new Error(await readError(res));
-  const data = (await res.json()) as HealthResponse;
-  return { ...data, models: data.models ?? [] };
+  return res.json();
+}
+
+/**
+ * Modelos disponibles para una configuración que aún no se ha guardado
+ * (la del diálogo «Proveedor de IA»).
+ */
+export async function fetchModels(draft: {
+  provider: ProviderId;
+  apiKey?: string;
+  ollamaUrl?: string;
+}): Promise<ModelsResponse> {
+  const headers: Record<string, string> = { [LLM_HEADERS.provider]: draft.provider };
+  if (draft.apiKey) headers[LLM_HEADERS.apiKey] = draft.apiKey;
+  if (draft.ollamaUrl) headers[LLM_HEADERS.ollamaUrl] = draft.ollamaUrl;
+  const res = await fetch("/api/models", { headers });
+  if (!res.ok) throw new Error(await readError(res));
+  return res.json();
 }
 
 export async function analyzeFile(file: File): Promise<AnalysisResult> {

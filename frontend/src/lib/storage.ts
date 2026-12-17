@@ -8,7 +8,6 @@ const LANG_KEY = "ats-killer:cv-lang";
 const LINKEDIN_KEY = "ats-killer:linkedin";
 const MATCH_KEY = "ats-killer:match";
 const OFERTA_KEY = "ats-killer:oferta";
-const MODEL_KEY = "ats-killer:ollama-model";
 
 export function loadDraft(): CVData | null {
   try {
@@ -78,33 +77,6 @@ export const saveMatch = (data: MatchResult) => localStorage.setItem(MATCH_KEY, 
 export const loadOferta = () => loadJson<OfferResult>(OFERTA_KEY);
 export const saveOferta = (data: OfferResult) => localStorage.setItem(OFERTA_KEY, JSON.stringify(data));
 
-export function loadOllamaModel(): string {
-  try {
-    return localStorage.getItem(MODEL_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-export function saveOllamaModel(name: string): void {
-  const tag = name.trim();
-  if (tag) localStorage.setItem(MODEL_KEY, tag);
-  else localStorage.removeItem(MODEL_KEY);
-}
-
-export function normalizeModelTag(tag: string): string {
-  const t = tag.trim();
-  return t.endsWith(":latest") ? t.slice(0, -":latest".length) : t;
-}
-
-export function modelTagEquals(a: string, b: string): boolean {
-  return a === b || normalizeModelTag(a) === normalizeModelTag(b);
-}
-
-export function findInstalledModel(tag: string, models: string[]): string | undefined {
-  return models.find((m) => modelTagEquals(m, tag));
-}
-
 export function clearAll(): void {
   localStorage.removeItem(DRAFT_KEY);
   localStorage.removeItem(ANALYSIS_KEY);
@@ -113,5 +85,4 @@ export function clearAll(): void {
   localStorage.removeItem(LINKEDIN_KEY);
   localStorage.removeItem(MATCH_KEY);
   localStorage.removeItem(OFERTA_KEY);
-  localStorage.removeItem(MODEL_KEY);
 }

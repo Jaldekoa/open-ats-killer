@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { analyzeFile, fetchHealth } from "../lib/api";
+import { PROVIDERS } from "@open-ats-killer/shared";
+import { analyzeFile } from "../lib/api";
+import { LLM_CHANGED_EVENT, loadPrefs, openProviderDialog } from "../lib/llmSettings";
+import { getHealth, readiness } from "../lib/llmSetup";
 import { sampleAnalysis } from "../lib/sample";
-import { findInstalledModel, loadOllamaModel, saveAnalysis, saveOllamaModel } from "../lib/storage";
-import type { HealthResponse } from "../lib/types";
+import { saveAnalysis } from "../lib/storage";
 import Spinner from "./Spinner";
 
 const ACCEPT = ".pdf,.docx,.doc,.txt,.md,.markdown,application/pdf,text/plain,text/markdown";
@@ -53,51 +55,13 @@ export default function UploadZone() {
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [selectedModel, setSelectedModel] = useState("");
+  const [maxMb, setMaxMb] = useState(5);
 
   useEffect(() => {
-    fetchHealth()
-      .then((data) => {
-        const models = data.models ?? [];
-        const stored = findInstalledModel(loadOllamaModel(), models);
-        const fromEnv = findInstalledModel(data.default_model || data.model, models);
-        if (stored) {
-          saveOllamaModel(stored);
-          setSelectedModel(stored);
-        } else if (fromEnv) {
-          saveOllamaModel("");
-          setSelectedModel(fromEnv);
-        } else if (models[0]) {
-          saveOllamaModel(models[0]);
-          setSelectedModel(models[0]);
-        } else {
-          saveOllamaModel("");
-          setSelectedModel(data.model);
-        }
-        return fetchHealth();
-      })
-      .then((data) => setHealth({ ...data, models: data.models ?? [] }))
-      .catch(() =>
-        setHealth({
-          ok: false,
-          ollama: false,
-          model: "",
-          default_model: "",
-          models: [],
-          ollama_url: "",
-          detail: "No se pudo contactar con la API. Arranca el backend en el puerto 8000.",
-        }),
-      );
-  }, []);
-
-  function pickModel(name: string) {
-    saveOllamaModel(name);
-    setSelectedModel(name);
-    fetchHealth()
-      .then((data) => setHealth({ ...data, models: data.models ?? [] }))
+    getHealth()
+      .then((h) => setMaxMb(h.max_upload_mb))
       .catch(() => undefined);
-  }
+  }, []);
 
   useEffect(() => {
     if (!busy) return;
@@ -119,6 +83,12 @@ export default function UploadZone() {
     const check = isSupported(file);
     if (!check.ok) {
       setError(check.reason || "Archivo no válido.");
+      return;
+    }
+    const state = readiness();
+    if (!state.ready) {
+      setError(state.reason);
+      openProviderDialog();
       return;
     }
     setError(null);
@@ -186,7 +156,7 @@ export default function UploadZone() {
               <Spinner className="h-9 w-9 text-navy" />
               <p className="mt-4 text-lg font-semibold">Analizando tu CV…</p>
               <p className="mt-2 text-sm text-muted">
-                Extracción + nota con Ollama. Lleva {elapsed}s — en un 7B suele ser 15–60s.
+                Extracción + nota con {activeLabel()}. Lleva {elapsed}s — suele tardar entre 15 y 60 s.
               </p>
             </div>
           ) : (
@@ -194,7 +164,7 @@ export default function UploadZone() {
               <p className="text-lg font-semibold">{drag ? "Suelta el archivo" : "Arrastra tu CV aquí"}</p>
               <p className="mt-2 text-sm text-muted">o haz clic para seleccionar un archivo</p>
               <p className="mt-5 text-[11px] font-medium uppercase tracking-wider text-muted">
-                PDF · DOCX · TXT · MD · máx. 5 MB
+                PDF · DOCX · TXT · MD · máx. {maxMb} MB
               </p>
             </>
           )}
@@ -209,52 +179,44 @@ export default function UploadZone() {
         >
           Ver ejemplo de análisis →
         </button>
-        <ModelStatus health={health} selected={selectedModel} onSelect={pickModel} />
+        <ProviderStatus />
       </div>
 
-      {health && !health.ok && (
-        <p className="mt-3 rounded-lg bg-orange/10 px-3 py-2 text-sm text-ink">{health.detail}</p>
-      )}
       {error && <p className="mt-3 rounded-lg bg-alta/10 px-3 py-2 text-sm text-ink">{error}</p>}
     </div>
   );
 }
 
-function ModelStatus({
-  health,
-  selected,
-  onSelect,
-}: {
-  health: HealthResponse | null;
-  selected: string;
-  onSelect: (name: string) => void;
-}) {
-  if (!health) {
-    return <span className="text-[11px] font-medium text-muted">Comprobando Ollama…</span>;
-  }
-  const models = health.models ?? [];
-  if (health.ollama && models.length > 0) {
-    const value = models.includes(selected) ? selected : models[0];
-    return (
-      <label className="flex items-center gap-2 text-[11px] font-medium" title={health.detail}>
-        <span className={health.ok ? "text-teal" : "text-alta"}>{health.ok ? "Ollama listo" : "Elige un modelo"}</span>
-        <select
-          className="max-w-48 rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-medium text-ink"
-          value={value}
-          onChange={(e) => onSelect(e.target.value)}
-        >
-          {models.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
-      </label>
-    );
-  }
+function activeLabel(): string {
+  const p = loadPrefs().provider;
+  return p ? PROVIDERS[p].label : "el modelo";
+}
+
+/** Qué modelo se va a usar, con acceso al diálogo «Proveedor de IA». */
+function ProviderStatus() {
+  const [, setTick] = useState(0);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    const refresh = () => setTick((t) => t + 1);
+    window.addEventListener(LLM_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(LLM_CHANGED_EVENT, refresh);
+  }, []);
+  if (!mounted) return <span className="text-[11px] font-medium text-muted">Comprobando IA…</span>;
+  const prefs = loadPrefs();
+  const state = readiness(prefs);
   return (
-    <span className="text-[11px] font-medium text-alta" title={health.detail}>
-      Ollama / API no listos
+    <span className="flex items-center gap-2 text-[11px] font-medium">
+      {state.ready && prefs.provider ? (
+        <span className="text-teal" title={PROVIDERS[prefs.provider].label}>
+          {prefs.models[prefs.provider]}
+        </span>
+      ) : (
+        <span className="text-orange">{state.ready ? "" : state.reason}</span>
+      )}
+      <button type="button" onClick={openProviderDialog} className="text-blue underline-offset-4 hover:underline">
+        {state.ready ? "Cambiar" : "Configurar"}
+      </button>
     </span>
   );
 }

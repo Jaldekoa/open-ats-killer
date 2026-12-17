@@ -29,16 +29,6 @@ export type {
 } from "@open-ats-killer/shared";
 export { DEFAULT_SECTION_ORDER, newId };
 
-export interface HealthResponse {
-  ok: boolean;
-  ollama: boolean;
-  model: string;
-  default_model: string;
-  models: string[];
-  ollama_url: string;
-  detail: string;
-}
-
 export function emptySkills(): SkillGroups {
   return { languages: [], frameworks: [], databases: [], tools: [], practices: [] };
 }

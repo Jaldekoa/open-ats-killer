@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { analyzeLinkedIn, fetchHealth } from "../lib/api";
+import { analyzeLinkedIn } from "../lib/api";
 import { saveLinkedIn } from "../lib/storage";
 import Spinner from "./Spinner";
 
@@ -17,7 +17,6 @@ export default function LinkedInApp() {
     setError(null);
     setBusy(true);
     try {
-      await fetchHealth();
       const result = await analyzeLinkedIn(f);
       saveLinkedIn(result);
       window.location.href = "/linkedin/analisis";

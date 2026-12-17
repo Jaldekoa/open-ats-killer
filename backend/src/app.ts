@@ -133,6 +133,7 @@ export function createApp({ settings, prompts, createContext = createLlmContext 
       providers: settings.providers,
       default_provider: settings.defaultProvider,
       ollama_default_url: settings.providers.includes("ollama") ? settings.ollamaBaseUrl : "",
+      ollama_custom_url: settings.providers.includes("ollama") && settings.ollamaAllowCustomUrl,
       max_upload_mb: settings.maxUploadMb,
     };
     return c.json(body);

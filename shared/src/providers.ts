@@ -70,6 +70,8 @@ export interface HealthResponse {
   providers: ProviderId[];
   default_provider: ProviderId;
   ollama_default_url: string;
+  /** Si el navegador puede indicar otro host de Ollama. */
+  ollama_custom_url: boolean;
   max_upload_mb: number;
 }
 

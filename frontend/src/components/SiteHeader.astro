@@ -1,5 +1,6 @@
 ---
 import HeaderNav from "./HeaderNav.tsx";
+import ProviderButton from "./ProviderButton.tsx";
 
 const path = Astro.url.pathname;
 ---
@@ -11,6 +12,9 @@ const path = Astro.url.pathname;
       <span class="text-sm font-semibold tracking-wide">Open ATS Killer</span>
       <span class="rounded-full bg-teal/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-teal">Beta</span>
     </a>
-    <HeaderNav currentPath={path} />
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <HeaderNav currentPath={path} />
+      <ProviderButton client:load />
+    </div>
   </div>
 </header>
