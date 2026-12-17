@@ -5,15 +5,21 @@
   "type": "module",
   "workspaces": [
     "shared",
+    "backend",
     "frontend"
   ],
   "scripts": {
-    "dev": "npm run dev -w frontend",
+    "dev": "concurrently -k -n api,web -c magenta,cyan \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "dev:api": "npm run dev -w backend",
+    "dev:web": "npm run dev -w frontend",
     "build": "npm run build -w frontend",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
