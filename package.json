@@ -14,12 +14,15 @@
     "dev:web": "npm run dev -w frontend",
     "build": "npm run build -w frontend",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "preview:cf": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "wrangler": "^4.176.0"
   }
 }

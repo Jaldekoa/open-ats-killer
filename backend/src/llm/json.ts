@@ -102,9 +102,10 @@ export async function invokeJson(
       return parseJsonContent(content);
     } catch (err) {
       lastError = err;
-      const preview = contentText(content).slice(0, 300);
-      log.warn(`JSON attempt ${attempt + 1} failed: ${(err as Error).message} | preview=${JSON.stringify(preview)}`);
+      // Ni el texto del modelo ni el mensaje de JSON.parse (que cita un trozo) van al log:
+      // contienen datos del CV y, desplegado, los logs se guardan en Cloudflare.
+      log.warn(`JSON attempt ${attempt + 1} failed (${contentText(content).length} chars)`);
     }
   }
-  throw new Error(`JSON inválido tras reintentos: ${lastError instanceof Error ? lastError.message : lastError}`);
+  throw new Error(`JSON inválido tras reintentos (${attempts} intentos)`, { cause: lastError });
 }

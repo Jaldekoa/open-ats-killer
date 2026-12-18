@@ -1,0 +1,43 @@
+// Despliegue en Cloudflare Workers: un único Worker sirve la web (frontend/dist,
+// como assets estáticos) y la API (/api/*, Hono). Mismo dominio: sin CORS.
+//
+//   npm run deploy        → compila la web y despliega (pide login la primera vez)
+//   npm run preview:cf    → lo mismo pero en local, con el runtime de Workers
+//
+// Aquí no van API keys: cada usuario pone la suya en la web.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "open-ats-killer",
+  "main": "backend/src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Los prompts (backend/prompts/*.md) se importan como texto.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+
+  "assets": {
+    "directory": "frontend/dist",
+    "binding": "ASSETS",
+    // La API siempre pasa por el Worker; el resto lo sirven los assets directamente.
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page"
+  },
+
+  // Leer un PDF de 2 páginas gasta ~60–100 ms de CPU. El plan Free de Workers da 10 ms
+  // por petición, así que hace falta Workers Paid (30 s de CPU por defecto). Esperar al
+  // modelo no cuenta como CPU.
+
+  "observability": { "enabled": true },
+
+  "vars": {
+    // Ollama no tiene sentido en la nube: el Worker no puede llegar al Ollama de tu PC.
+    "LLM_PROVIDERS": "anthropic,openai,google",
+    "LLM_DEFAULT_PROVIDER": "anthropic",
+    "OLLAMA_ALLOW_CUSTOM_URL": "false",
+    "LLM_TEMPERATURE": "0",
+    "LLM_MAX_TOKENS": "16000",
+    "LLM_TIMEOUT_MS": "300000",
+    "MAX_UPLOAD_MB": "5",
+    "MAX_CHARS": "14000"
+  }
+}

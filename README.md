@@ -93,8 +93,9 @@ open-ats-killer/
     src/llm/            proveedores, JSON y errores
     src/parsers/        PDF (pdfjs/unpdf), DOCX (mammoth), texto, LinkedIn
     src/server.ts       arranque en Node
-    src/worker.ts       arranque en Cloudflare Workers (aún sin desplegar)
+    src/worker.ts       arranque en Cloudflare Workers
   frontend/             Astro + React (islas)
+  wrangler.jsonc        despliegue en Cloudflare (web + API en un Worker)
 ```
 
 Otros comandos:
@@ -105,6 +106,8 @@ npm run typecheck     # TypeScript en los tres workspaces
 npm run build         # build estático del frontend
 npm run dev:api       # solo el backend
 npm run dev:web       # solo el frontend
+npm run preview:cf    # build + la app entera en local con el runtime de Cloudflare (:8787)
+npm run deploy        # build + despliegue en Cloudflare
 ```
 
 ### Prompts
@@ -138,7 +141,29 @@ El parseo va primero y el LLM solo ve texto. Un PDF escaneado sin capa de texto 
 
 ### Frontend
 
-Astro sirve la landing y el editor como sitio estático. Las partes interactivas son islas React. En desarrollo, Vite hace de proxy de `/api` al backend en `:8000`.
+Astro sirve la landing y el editor como sitio estático. Las partes interactivas son islas React. En desarrollo, Vite hace de proxy de `/api` al backend en `:8000`; desplegado, el mismo Worker sirve ambos.
+
+## Desplegar en Cloudflare
+
+Un único Worker sirve la web (el build estático de `frontend/dist`, como *static assets*) y la API (`/api/*`). Al estar en el mismo dominio no hace falta CORS ni configurar la URL de la API. Es el sustituto actual de Cloudflare Pages: no hace falta un proyecto de Pages aparte.
+
+**Plan:** hace falta **Workers Paid** (5 $/mes). Leer un PDF de 2 páginas gasta ~60–100 ms de CPU y el plan Free corta a los 10 ms. Esperar la respuesta del modelo no cuenta como CPU. El bundle (~1,9 MB comprimido) cabe en cualquier plan.
+
+**Desde tu máquina:**
+
+```bash
+npm install
+npx wrangler login     # solo la primera vez
+npm run deploy         # compila la web y despliega
+```
+
+Antes de desplegar puedes probarlo en local con el mismo runtime: `npm run preview:cf` y abre http://127.0.0.1:8787.
+
+**Desde Git (Workers Builds):** en el panel de Cloudflare, *Workers & Pages → Create → Import a repository*, con directorio raíz `/`, build command `npm run build` y deploy command `npx wrangler deploy`.
+
+**Configuración:** está en `wrangler.jsonc`, en `vars` (mismas variables que el `.env`, que en la nube no se usa). Por defecto ofrece Claude, OpenAI y Gemini, sin Ollama: el Worker no puede llegar al Ollama de quien visita la web. Quien quiera Ollama, que clone el repo y use `npm run dev`. Si tienes un Ollama accesible desde Internet, añade `ollama` a `LLM_PROVIDERS` y pon su URL en `OLLAMA_BASE_URL`.
+
+No hay secretos que configurar: cada visitante pone su API key en la web, viaja cifrada (HTTPS) en cada petición y el Worker no la guarda ni la registra. Los logs del Worker (*observability*) solo registran tamaños, proveedor, modelo y errores: nunca el contenido del CV ni la key.
 
 ## Licencia
 

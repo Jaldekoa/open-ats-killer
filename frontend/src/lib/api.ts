@@ -21,6 +21,11 @@ function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   return fetch(input, withApiHeaders(init));
 }
 
+/** En local el fallo típico es no haber arrancado el backend; desplegado, no aplica. */
+const UNREACHABLE = import.meta.env.DEV
+  ? "No se pudo contactar con la API. ¿Está arrancado el backend (npm run dev)?"
+  : "No se pudo contactar con la API. Revisa tu conexión y vuelve a intentarlo.";
+
 async function readError(res: Response): Promise<string> {
   try {
     const data = await res.json();
@@ -32,7 +37,7 @@ async function readError(res: Response): Promise<string> {
     return "El modelo tardó demasiado. Prueba un modelo más rápido o vuelve a intentarlo.";
   }
   if (res.status === 502 || res.status === 503) {
-    return "No se pudo contactar con la API. ¿Está arrancado el backend (npm run dev)?";
+    return UNREACHABLE;
   }
   return `Error ${res.status}`;
 }
@@ -42,7 +47,7 @@ export async function fetchHealth(): Promise<HealthResponse> {
   try {
     res = await fetch("/api/health");
   } catch {
-    throw new Error("No se pudo contactar con la API. ¿Está arrancado el backend (npm run dev)?");
+    throw new Error(UNREACHABLE);
   }
   if (!res.ok) throw new Error(await readError(res));
   return res.json();

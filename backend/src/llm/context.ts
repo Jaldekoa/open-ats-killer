@@ -37,7 +37,7 @@ export async function runJsonPrompt(
     return await invokeJson(ctx.model, messages, { timeoutMs: ctx.settings.llmTimeoutMs });
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("JSON inválido")) {
-      throw new ApiError(502, `${invalidJsonDetail} (${err.message})`, { cause: err });
+      throw new ApiError(502, invalidJsonDetail, { cause: err });
     }
     throw providerError(err, ctx.cfg);
   }
