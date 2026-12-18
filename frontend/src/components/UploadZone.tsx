@@ -192,7 +192,6 @@ function activeLabel(): string {
   return p ? PROVIDERS[p].label : "el modelo";
 }
 
-/** Qué modelo se va a usar, con acceso al diálogo «Proveedor de IA». */
 function ProviderStatus() {
   const [, setTick] = useState(0);
   const [mounted, setMounted] = useState(false);

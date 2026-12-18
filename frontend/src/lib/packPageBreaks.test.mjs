@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-/** Keep in sync with packPageBreaks in paginate.ts */
 function packPageBreaks(heights, maxHeight) {
   const pages = [];
   let current = [];

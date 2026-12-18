@@ -9,10 +9,6 @@ export function htmlToText(html: string): string {
   return decodeEntities(noTags.replace(/\s+/g, " ")).replace(/\s+/g, " ").trim();
 }
 
-/**
- * Hosts que no se deben descargar desde el servidor: loopback, redes privadas y
- * metadatos de nube. Evita que «pegar una URL» sirva para escanear la red interna.
- */
 export function isBlockedHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
@@ -51,7 +47,6 @@ export async function fetchUrlText(rawUrl: string, settings: Settings): Promise<
     throw new ApiError(400, "Esa URL apunta a una red local. Pega el texto de la oferta.");
   }
 
-  // Las redirecciones se siguen a mano para comprobar cada salto antes de pedirlo.
   let res: Response | null = null;
   const signal = AbortSignal.timeout(10_000);
   for (let hop = 0; hop <= 5; hop++) {

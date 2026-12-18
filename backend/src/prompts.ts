@@ -1,16 +1,7 @@
-/**
- * Prompts en `backend/prompts/<nombre>.md`, con encabezados `# System` y `# User`.
- *
- * El núcleo no lee del disco: recibe un `PromptSource`. En Node (`server.ts`) se
- * leen los .md en cada petición, así que editar un prompt no exige reiniciar;
- * en un Worker se empaquetan como texto al compilar.
- */
-
 export const PROMPT_NAMES = ["extract", "score", "translate", "linkedin", "match", "oferta"] as const;
 
 export type PromptName = (typeof PROMPT_NAMES)[number];
 
-/** Devuelve el markdown crudo de un prompt. */
 export type PromptSource = (name: PromptName) => string | Promise<string>;
 
 export interface PromptPair {
@@ -51,11 +42,6 @@ export async function loadPrompt(source: PromptSource, name: PromptName): Promis
   return parsePrompt(await source(name), name);
 }
 
-/**
- * Rellena `{placeholder}` como `str.format` de Python: `{{` y `}}` son llaves
- * literales (los ejemplos JSON de los prompts las usan) y un placeholder sin
- * valor es un error.
- */
 export function formatPrompt(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{\{|\}\}|\{(\w+)\}/g, (token, key: string | undefined) => {
     if (token === "{{") return "{";
@@ -67,7 +53,6 @@ export function formatPrompt(template: string, values: Record<string, string | n
   });
 }
 
-/** Lista fija para Workers: mapa nombre → markdown importado como texto. */
 export function staticPromptSource(prompts: Record<PromptName, string>): PromptSource {
   return (name) => prompts[name];
 }

@@ -14,7 +14,6 @@ export function decodeEntities(text: string): string {
   });
 }
 
-/** HTML de mammoth → una línea por párrafo, título, elemento de lista o celda. */
 function htmlToLines(html: string): string[] {
   const withBreaks = html.replace(/<\/(p|h[1-6]|li|td|th|tr)>|<br\s*\/?>/gi, "\n");
   return decodeEntities(withBreaks.replace(/<[^>]+>/g, ""))
@@ -25,7 +24,6 @@ function htmlToLines(html: string): string[] {
 
 export async function parseDocx(data: Uint8Array): Promise<Parsed> {
   let images = 0;
-  // `buffer` para Node, `arrayBuffer` para la build de navegador/Workers de mammoth.
   const bytes = new Uint8Array(data);
   const input = { buffer: bytes, arrayBuffer: bytes.buffer } as unknown as { arrayBuffer: ArrayBuffer };
   const { value: html } = await mammoth.convertToHtml(input, {

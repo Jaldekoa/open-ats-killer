@@ -33,7 +33,6 @@ export const VERSION = "0.4.0";
 export interface AppDeps {
   settings: Settings;
   prompts: PromptSource;
-  /** Para tests: sustituye la creación del modelo. */
   createContext?: typeof createLlmContext;
 }
 
@@ -42,7 +41,6 @@ type Ctx = Context;
 const editedSignals = (): FormatSignals =>
   FormatSignalsSchema.parse({ file_type: "edited", extraction_quality: "good" });
 
-/** Crea la app HTTP. No depende de Node: la misma app sirve para `server.ts` y para un Worker. */
 export function createApp({ settings, prompts, createContext = createLlmContext }: AppDeps) {
   const app = new Hono();
 
@@ -102,7 +100,6 @@ export function createApp({ settings, prompts, createContext = createLlmContext 
   app.use(
     "/api/*",
     bodyLimit({
-      // Dos archivos (CV + oferta) y margen para el multipart/JSON.
       maxSize: maxUploadBytes(settings) * 2 + 1024 * 1024,
       onError: () => {
         throw new ApiError(413, `La petición supera el límite (${settings.maxUploadMb} MB por archivo).`);
@@ -124,8 +121,6 @@ export function createApp({ settings, prompts, createContext = createLlmContext 
 
   app.notFound((c) => c.json({ detail: "Ruta no encontrada." }, 404));
 
-  // ---------- estado y modelos ----------
-
   app.get("/api/health", (c) => {
     const body: HealthResponse = {
       ok: true,
@@ -143,8 +138,6 @@ export function createApp({ settings, prompts, createContext = createLlmContext 
     const cfg = readLlmConfig((name) => c.req.header(name), settings, { requireModel: false });
     return c.json(await listModels(cfg, settings));
   });
-
-  // ---------- CV ----------
 
   app.post("/api/analyze", async (c) => {
     const ctx = llm(c);
@@ -167,8 +160,6 @@ export function createApp({ settings, prompts, createContext = createLlmContext 
     return c.json(await translateCv(ctx, body.cv, body.target));
   });
 
-  // ---------- LinkedIn ----------
-
   app.post("/api/linkedin", async (c) => {
     const ctx = llm(c);
     const file = requireFile(await formBody(c));
@@ -183,8 +174,6 @@ export function createApp({ settings, prompts, createContext = createLlmContext 
     log.info(`LinkedIn PDF (${text.length} chars)`);
     return c.json(await analyzeLinkedIn(ctx, text));
   });
-
-  // ---------- CV vs oferta ----------
 
   app.post("/api/match", async (c) => {
     const ctx = llm(c);
@@ -223,8 +212,6 @@ export function createApp({ settings, prompts, createContext = createLlmContext 
     });
     return c.json(await matchCvOffer(ctx, cv, offerText));
   });
-
-  // ---------- oferta ----------
 
   app.post("/api/oferta", async (c) => {
     const ctx = llm(c);

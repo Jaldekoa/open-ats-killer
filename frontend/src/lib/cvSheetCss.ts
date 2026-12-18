@@ -1,4 +1,3 @@
-/** Estilos del CV en hex/px. Sin oklch ni Tailwind: preview y PDF comparten esto. */
 export const CV_SHEET_CSS = `
 .cv-sheet {
   box-sizing: border-box;

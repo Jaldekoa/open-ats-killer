@@ -34,7 +34,6 @@ export function kindOf(filename: string, contentType?: string | null): Kind | ""
   return MIME_TO_KIND[mime] ?? "";
 }
 
-/** Lee un archivo subido con su límite de tamaño. */
 export async function readUpload(file: File, settings: Settings): Promise<Uint8Array> {
   if (file.size > maxUploadBytes(settings)) {
     throw new ApiError(400, `El archivo supera ${settings.maxUploadMb} MB.`);

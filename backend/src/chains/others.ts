@@ -23,8 +23,6 @@ function validate<T extends z.ZodType>(schema: T, payload: unknown, detail: stri
   return parsed.data;
 }
 
-// ---------- traducción ----------
-
 export async function translateCv(ctx: LlmContext, cv: CVData, target: CvLang): Promise<CVData> {
   const detail = "No se pudo traducir el CV";
   const payload = await runJsonPrompt(
@@ -39,8 +37,6 @@ export async function translateCv(ctx: LlmContext, cv: CVData, target: CvLang): 
   return result;
 }
 
-// ---------- LinkedIn ----------
-
 const PLACEHOLDER_NAMES = new Set([
   "el candidato",
   "candidato",
@@ -53,7 +49,6 @@ const PLACEHOLDER_NAMES = new Set([
 ]);
 const NAME_HEADING = /^## Nombre\s*\n(.+)$/m;
 
-/** Prefiere el nombre del PDF si el modelo devolvió un nombre de relleno. */
 export function resolveNombre(raw: string, profileText: string): string {
   const name = (raw || "").trim();
   if (name && !PLACEHOLDER_NAMES.has(name.toLowerCase()) && !name.toLowerCase().includes("candidato")) return name;
@@ -94,8 +89,6 @@ export async function analyzeLinkedIn(ctx: LlmContext, profileText: string): Pro
   return result;
 }
 
-// ---------- CV vs oferta ----------
-
 export async function matchCvOffer(ctx: LlmContext, cv: CVData, oferta: string): Promise<MatchResult> {
   const detail = "El modelo no calculó el match";
   const payload = await runJsonPrompt(
@@ -115,8 +108,6 @@ export async function matchCvOffer(ctx: LlmContext, cv: CVData, oferta: string):
   result.cambios = result.cambios.slice(0, 8);
   return result;
 }
-
-// ---------- oferta ----------
 
 export async function analyzeOffer(ctx: LlmContext, oferta: string): Promise<OfferResult> {
   const detail = "El modelo no analizó la oferta";

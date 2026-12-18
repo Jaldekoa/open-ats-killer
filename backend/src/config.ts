@@ -1,32 +1,18 @@
 import { PROVIDER_IDS, isProviderId, type ProviderId } from "@open-ats-killer/shared";
 
-/**
- * Configuración del servidor. No contiene API keys: cada usuario manda la suya
- * en cada petición (ver `llm/request-config.ts`).
- *
- * Se construye a partir de un diccionario de variables para no depender de
- * `process.env`: en Node viene del `.env` de la raíz y en Cloudflare Workers
- * vendría de los bindings del Worker.
- */
 export interface Settings {
   port: number;
-  /** Proveedores que la UI puede ofrecer. En un despliegue público, quita `ollama`. */
   providers: ProviderId[];
   defaultProvider: ProviderId;
   ollamaBaseUrl: string;
-  /** Si `false`, se ignora el host de Ollama que mande el navegador (evita SSRF al desplegar). */
   ollamaAllowCustomUrl: boolean;
-  /** Modelo sugerido para Ollama si está descargado. */
   ollamaModel: string;
   ollamaNumCtx: number;
-  /** 0 = nota estable. Solo se aplica donde el modelo lo admite. */
   temperature: number;
-  /** Tope de tokens de salida para los proveedores en la nube. */
   maxTokens: number;
   maxUploadMb: number;
   maxChars: number;
   corsOrigins: string[];
-  /** Tiempo máximo por llamada al modelo (ms). */
   llmTimeoutMs: number;
 }
 
@@ -69,7 +55,6 @@ export function loadSettings(env: EnvVars): Settings {
     ollamaBaseUrl: (env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").trim().replace(/\/+$/, ""),
     ollamaAllowCustomUrl: bool(env.OLLAMA_ALLOW_CUSTOM_URL, true),
     ollamaModel: (env.OLLAMA_MODEL || "qwen2.5:7b").trim(),
-    // 8192 se queda corto: el prompt de la nota + 8 mejoras trunca el JSON.
     ollamaNumCtx: num(env.OLLAMA_NUM_CTX, 16384),
     temperature: num(env.LLM_TEMPERATURE ?? env.OLLAMA_TEMPERATURE, 0),
     maxTokens: num(env.LLM_MAX_TOKENS, 16000),

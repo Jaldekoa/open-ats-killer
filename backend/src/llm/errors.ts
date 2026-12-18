@@ -32,10 +32,6 @@ function isNetworkError(err: unknown): boolean {
   return false;
 }
 
-/**
- * Traduce un error del proveedor a un mensaje que el usuario pueda resolver
- * (key mal puesta, modelo inexistente, cuota…). Nunca incluye la API key.
- */
 export function providerError(err: unknown, cfg: LlmConfig): ApiError {
   if (err instanceof ApiError) return err;
   const label = PROVIDERS[cfg.provider].label;
@@ -85,7 +81,6 @@ export function providerError(err: unknown, cfg: LlmConfig): ApiError {
   return new ApiError(502, `${label} falló: ${msg.slice(0, 300)}`, { cause: err });
 }
 
-/** Quita la key si el proveedor la repite en su mensaje de error. */
 function redact(message: string, cfg: LlmConfig): string {
   return cfg.apiKey ? message.split(cfg.apiKey).join("***") : message;
 }

@@ -8,7 +8,6 @@ import { createChatModel } from "./chat-model";
 import { providerError } from "./errors";
 import { invokeJson } from "./json";
 
-/** Todo lo que una cadena necesita para hablar con el modelo en una petición. */
 export interface LlmContext {
   cfg: LlmConfig;
   settings: Settings;
@@ -20,11 +19,6 @@ export function createLlmContext(cfg: LlmConfig, settings: Settings, prompts: Pr
   return { cfg, settings, prompts, model: createChatModel(cfg, settings) };
 }
 
-/**
- * Rellena el prompt, llama al modelo y devuelve el JSON.
- * Los fallos del proveedor salen como `ApiError` con un mensaje accionable;
- * si el modelo no devuelve JSON, el error lleva `invalidJsonDetail`.
- */
 export async function runJsonPrompt(
   ctx: LlmContext,
   name: PromptName,

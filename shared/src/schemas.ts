@@ -1,9 +1,3 @@
-/**
- * Schemas Zod comunes a frontend y backend.
- *
- * El backend los usa para validar lo que devuelve el modelo (con defaults y
- * coerciones tolerantes); el frontend solo importa los tipos inferidos.
- */
 import { z } from "zod";
 
 export function newId(prefix: string): string {
@@ -14,13 +8,9 @@ export function newId(prefix: string): string {
   return `${prefix}-${rand.slice(0, 8)}`;
 }
 
-// ---------- primitivas tolerantes ----------
-
-/** Texto: null/undefined → "", números → string. */
 const str = () =>
   z.preprocess((v) => (v === null || v === undefined ? "" : typeof v === "number" ? String(v) : v), z.string());
 
-/** Lista de textos: string suelto → [string], nulls fuera. */
 const strList = () =>
   z.preprocess((v) => {
     if (v === null || v === undefined) return [];
@@ -36,7 +26,6 @@ const bool = () =>
     return v;
   }, z.boolean());
 
-/** Nota 0–100. Acepta "72", 72.4 y la redondea/limita. */
 const score = () =>
   z.preprocess((v) => {
     const n = typeof v === "string" ? Number.parseFloat(v) : v;
@@ -51,7 +40,6 @@ const int = (fallback: number) =>
     return typeof n === "number" && !Number.isNaN(n) ? Math.round(n) : v;
   }, z.number().int());
 
-/** Pone un id si el modelo no lo trajo (como `ensure_id` en Pydantic). */
 const ensureId =
   (prefix: string) =>
   <T extends { id: string }>(item: T): T =>
@@ -62,8 +50,6 @@ const listOf = <T extends z.ZodType>(item: T) =>
 
 const objectOr = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === null || v === undefined ? {} : v), schema);
-
-// ---------- CV ----------
 
 export const PersonalInfoSchema = z.object({
   nombre: str().default(""),
@@ -162,7 +148,6 @@ export const CVLayoutSchema = z.object({
   hidden: sectionList(() => []),
 });
 
-/** Borrador del editor. Compatible con cv-editor-draft de nan.builders. */
 export const CVDataSchema = z.object({
   personalInfo: objectOr(PersonalInfoSchema),
   resumen: str().default(""),
@@ -174,8 +159,6 @@ export const CVDataSchema = z.object({
   certificados: listOf(CertificationItemSchema),
   layout: objectOr(CVLayoutSchema),
 });
-
-// ---------- análisis ----------
 
 export const ExtractionQualitySchema = z.enum(["good", "poor", "empty"]);
 
@@ -221,7 +204,6 @@ export const ImprovementSchema = z.object({
   items: strList(),
 });
 
-/** Lo que el modelo devuelve al puntuar (`prompts/score.md`). */
 export const LLMScoreResultSchema = ScoreBreakdownSchema.extend({
   seniority: str().default(""),
   improvements: listOf(ImprovementSchema),
@@ -238,8 +220,6 @@ export const AnalysisResultSchema = z.object({
   format_signals: FormatSignalsSchema,
   model: z.string().default(""),
 });
-
-// ---------- peticiones ----------
 
 export const CvLangSchema = z.enum(["en", "es"]);
 
@@ -262,8 +242,6 @@ export const OfferRequestSchema = z.object({
   texto: z.string().default(""),
   url: z.string().default(""),
 });
-
-// ---------- LinkedIn / match / oferta ----------
 
 export const LinkedInScoreSchema = z.object({
   overall: score(),
@@ -315,8 +293,6 @@ export const OfferResultSchema = z.object({
   preguntas: strList(),
   model: str().default(""),
 });
-
-// ---------- tipos ----------
 
 export type PersonalInfo = z.output<typeof PersonalInfoSchema>;
 export type ExperienceItem = z.output<typeof ExperienceItemSchema>;

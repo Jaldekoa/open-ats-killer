@@ -14,12 +14,6 @@ function normalizeUrl(raw: string): string | null {
   }
 }
 
-/**
- * Lee la configuración del LLM de las cabeceras de la petición.
- * La API key solo vive en memoria durante la petición: no se registra ni se guarda.
- *
- * Con `requireModel: false` vale para listar modelos (aún no hay uno elegido).
- */
 export function readLlmConfig(
   header: HeaderGetter,
   settings: Settings,

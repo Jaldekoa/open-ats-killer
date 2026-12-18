@@ -62,7 +62,6 @@ const firstOf = (data: Obj, ...keys: string[]): unknown => {
   return undefined;
 };
 
-/** Acepta claves en inglés o con nombres alternativos y las lleva al formato del editor. */
 export function coerceExtracted(payload: Obj): Obj {
   const data: Obj = { ...payload };
 

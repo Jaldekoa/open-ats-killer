@@ -12,7 +12,6 @@ interface Props {
 
 const OTHER = "__other__";
 
-/** Diálogo para elegir proveedor, API key, modelo y host de Ollama. */
 export default function ProviderDialog({ open, health, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const providers = health?.providers ?? [];
@@ -28,7 +27,6 @@ export default function ProviderDialog({ open, health, onClose }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Abrir/cerrar el <dialog> nativo y cargar lo guardado al abrir.
   useEffect(() => {
     const dlg = ref.current;
     if (!dlg) return;
@@ -42,7 +40,6 @@ export default function ProviderDialog({ open, health, onClose }: Props) {
     } else if (!open && dlg.open) {
       dlg.close();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   function selectProvider(id: ProviderId, savedModel?: string) {

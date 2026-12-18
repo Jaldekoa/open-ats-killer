@@ -6,10 +6,6 @@ const FENCE_HEAD = /^```(?:json)?\s*/i;
 const FENCE_TAIL = /\s*```$/;
 const TRAILING_COMMA = /,(\s*[}\]])/g;
 
-/**
- * Texto de la respuesta del modelo. Con bloques (Claude con thinking, Gemini…)
- * solo cuentan los de texto: el razonamiento no forma parte del JSON.
- */
 export function contentText(raw: unknown): string {
   if (raw === null || raw === undefined) return "";
   if (typeof raw === "string") return raw;
@@ -28,7 +24,6 @@ export function contentText(raw: unknown): string {
   return String(raw);
 }
 
-/** Cierra comillas, llaves y corchetes de un JSON cortado por el límite de tokens. */
 export function closeTruncatedJson(snippet: string): string {
   let inStr = false;
   let escape = false;
@@ -47,14 +42,12 @@ export function closeTruncatedJson(snippet: string): string {
   }
   let out = snippet;
   if (inStr) out += '"';
-  // Una clave sin valor (`, "b":`) no se puede cerrar: se quita entera.
   out = out.replace(/([{,])\s*"(?:[^"\\]|\\.)*"\s*:\s*$/, (_, sep: string) => (sep === "{" ? "{" : ""));
   out = out.replace(TRAILING_COMMA, "$1").replace(/,\s*$/, "");
   while (stack.length) out += stack.pop();
   return out;
 }
 
-/** Saca un objeto JSON de la respuesta: quita ```json, comas colgantes y repara cortes. */
 export function parseJsonContent(raw: unknown): Record<string, unknown> {
   let text = contentText(raw).trim();
   text = text.replace(FENCE_HEAD, "").replace(FENCE_TAIL, "").trim();
@@ -79,11 +72,6 @@ export function parseJsonContent(raw: unknown): Record<string, unknown> {
   throw new Error(`El modelo no devolvió JSON. (${lastError instanceof Error ? lastError.message : lastError})`);
 }
 
-/**
- * Llama al modelo y devuelve un objeto JSON. Hasta 3 intentos: desde el segundo
- * se recuerda al modelo que responda solo JSON. Los errores del proveedor no se
- * reintentan aquí (LangChain ya reintenta los transitorios).
- */
 export async function invokeJson(
   model: BaseChatModel,
   messages: BaseMessage[],
@@ -102,8 +90,6 @@ export async function invokeJson(
       return parseJsonContent(content);
     } catch (err) {
       lastError = err;
-      // Ni el texto del modelo ni el mensaje de JSON.parse (que cita un trozo) van al log:
-      // contienen datos del CV y, desplegado, los logs se guardan en Cloudflare.
       log.warn(`JSON attempt ${attempt + 1} failed (${contentText(content).length} chars)`);
     }
   }

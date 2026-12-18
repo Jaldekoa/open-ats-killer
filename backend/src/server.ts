@@ -1,4 +1,3 @@
-/** Arranque en Node (desarrollo local). Lee el `.env` de la raíz del repo si existe. */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";

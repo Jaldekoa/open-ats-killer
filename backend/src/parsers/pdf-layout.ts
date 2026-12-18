@@ -1,12 +1,5 @@
-/**
- * Lectura de PDF con pdfjs (vía `unpdf`, que funciona en Node y en Workers).
- *
- * Sustituye a pdfplumber: da el texto por líneas con su posición, y las señales
- * de formato (imágenes, tablas, varias columnas) que antes salían de pdfplumber.
- */
 import { getDocumentProxy, getResolvedPDFJS } from "unpdf";
 
-/** Un fragmento de texto con su caja, en puntos y con origen arriba a la izquierda. */
 export interface PdfWord {
   text: string;
   x0: number;
@@ -18,7 +11,6 @@ export interface PdfWord {
 export interface PdfPage {
   width: number;
   height: number;
-  /** Fragmentos tal cual los da pdfjs (un run de texto; puede tener varias palabras). */
   runs: PdfWord[];
   hasImages: boolean;
   hasTables: boolean;
@@ -47,9 +39,7 @@ function apply(m: Matrix, x: number, y: number): [number, number] {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
-/** Abre el PDF. pdfjs se queda con el buffer, así que siempre le pasamos una copia. */
 export async function readPdfLayout(data: Uint8Array): Promise<PdfLayout> {
-  // verbosity 0: pdfjs avisa de fuentes que no necesita para extraer texto.
   const pdf = await getDocumentProxy(new Uint8Array(data), { verbosity: 0 });
   const { OPS } = await getResolvedPDFJS();
   const imageOps = new Set<number>([
@@ -88,7 +78,6 @@ export async function readPdfLayout(data: Uint8Array): Promise<PdfLayout> {
         hasImages = ops.fnArray.some((fn) => imageOps.has(fn));
         hasTables = detectTableGrid(ops.fnArray, ops.argsArray, OPS);
       } catch {
-        /* señales opcionales: si pdfjs falla aquí, el texto sigue valiendo */
       }
 
       pages.push({ width: viewport.width, height: viewport.height, runs, hasImages, hasTables });
@@ -101,17 +90,11 @@ export async function readPdfLayout(data: Uint8Array): Promise<PdfLayout> {
 }
 
 interface Segment {
-  /** Coordenada fija (y en horizontales, x en verticales). */
   at: number;
   from: number;
   to: number;
 }
 
-/**
- * Aproxima `pdfplumber.extract_tables()` (estrategia por líneas): hay tabla si
- * al menos dos líneas verticales cruzan tres o más horizontales, es decir, una
- * rejilla con dos filas o más. Un simple recuadro alrededor de una sección no cuenta.
- */
 export function detectTableGrid(
   fnArray: number[],
   argsArray: unknown[],
@@ -170,7 +153,7 @@ export function detectTableGrid(
           cx = sx;
           cy = sy;
         } else {
-          break; // formato desconocido: mejor no adivinar
+          break;
         }
       }
     }
@@ -190,7 +173,6 @@ export function detectTableGrid(
   return false;
 }
 
-/** Parte un run en palabras con su x aproximada (pdfjs da runs, pdfplumber daba palabras). */
 export function runWords(run: PdfWord): PdfWord[] {
   const out: PdfWord[] = [];
   const len = run.text.length || 1;
@@ -203,10 +185,6 @@ export function runWords(run: PdfWord): PdfWord[] {
   return out;
 }
 
-/**
- * Agrupa fragmentos en líneas (como `extract_text` de pdfplumber): misma altura
- * dentro de `yTol` puntos, de izquierda a derecha, con espacio si hay hueco.
- */
 export function groupLines(runs: PdfWord[], yTol = 3): string[] {
   if (!runs.length) return [];
   const ordered = [...runs].sort((a, b) => a.top - b.top || a.x0 - b.x0);
@@ -243,10 +221,6 @@ export function groupLines(runs: PdfWord[], yTol = 3): string[] {
   return lines;
 }
 
-/**
- * Fragmentos de una línea separados por huecos grandes: «Empresa ……… 2020 – 2022»
- * son dos fragmentos; una frase normal es uno solo.
- */
 function lineSegmentsByLine(runs: PdfWord[], yTol = 3): PdfWord[][][] {
   const words = runs.flatMap(runWords).sort((a, b) => a.top - b.top || a.x0 - b.x0);
   const lines: PdfWord[][] = [];
@@ -274,20 +248,6 @@ function lineSegmentsByLine(runs: PdfWord[], yTol = 3): PdfWord[][][] {
   return out;
 }
 
-/**
- * ¿Maqueta a varias columnas? Se busca una columna de texto que no empieza en el
- * margen izquierdo, o una barra lateral a la derecha:
- * - Columna interior: ≥ 8 fragmentos que arrancan en la misma x (alineados a la
- *   izquierda), lejos del margen, con al menos 5 de texto corrido (≥ 30 caracteres).
- *   Las líneas centradas (nombre, contacto) empiezan cada una en una x distinta y
- *   no forman columna, y una rejilla corta etiqueta/valor («Lenguajes: Java, …»)
- *   se queda por debajo del umbral.
- * - Barra lateral derecha: ≥ 5 fragmentos largos que acaban antes de media página
- *   con otro bloque a su derecha en la misma línea.
- * Las fechas o ciudades alineadas a la derecha de una plantilla de una columna son
- * cortas y no cuentan. (La versión Python contaba palabras sueltas en cada mitad
- * y las confundía con una segunda columna.)
- */
 export function looksMulticolumn(page: PdfPage): boolean {
   const width = page.width || 1;
   const LONG = 30;

@@ -1,7 +1,6 @@
 import { computeStats } from "./heuristics";
 import { flattenSkills, type AnalysisResult, type CVData } from "./types";
 
-/** Mismo JSON que guarda nan.builders en localStorage (cv-editor-draft). */
 export const SAMPLE_DRAFT: CVData = {
   personalInfo: {
     nombre: "Dani García",

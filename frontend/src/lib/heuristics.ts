@@ -23,7 +23,6 @@ export function draftText(cv: CVData): string {
     .join(" ");
 }
 
-/** Word / page counts for the editor chrome. Not a score. */
 export function computeStats(cv: CVData, signals?: FormatSignals): AnalysisStats {
   const text = draftText(cv);
   const words = (text.match(/\w+/g) || []).length;

@@ -1,6 +1,5 @@
 import type { AnalysisStats, CVData, FormatSignals } from "@open-ats-killer/shared";
 
-/** Skills de todos los grupos, sin vacíos ni duplicados (sin distinguir mayúsculas). */
 export function flattenSkills(cv: CVData): string[] {
   const h = cv.habilidades;
   const seen = new Set<string>();
@@ -32,7 +31,6 @@ export function draftText(cv: CVData): string {
   return chunks.filter(Boolean).join(" ");
 }
 
-/** Como `\w+` de Python con Unicode: letras, números, marcas y guion bajo. */
 export function wordCount(text: string): number {
   return text.match(/[\p{L}\p{M}\p{N}_]+/gu)?.length ?? 0;
 }

@@ -1,4 +1,3 @@
-/** A4 at 96 dpi. Keep in sync with `.cv-sheet` (210mm × 297mm). */
 export const A4_WIDTH_PX = 794;
 export const A4_HEIGHT_PX = 1123;
 export const PAGE_GAP_PX = 16;
@@ -117,10 +116,6 @@ function appendItem(page: HTMLElement, unit: Extract<Unit, { kind: "item" }>): H
   return section;
 }
 
-/**
- * Split a growing `.cv-sheet` into fixed A4 pages, keeping section items intact.
- * Pages are detached from the document; the caller inserts them.
- */
 export function paginateSheet(source: HTMLElement, doc: Document = source.ownerDocument): HTMLElement[] {
   const root = measureRoot(doc);
   const pages: HTMLElement[] = [];

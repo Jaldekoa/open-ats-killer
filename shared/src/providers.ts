@@ -1,5 +1,3 @@
-/** Proveedores de IA y contrato de cabeceras entre frontend y backend. */
-
 export const PROVIDER_IDS = ["anthropic", "openai", "google", "ollama"] as const;
 
 export type ProviderId = (typeof PROVIDER_IDS)[number];
@@ -11,9 +9,7 @@ export function isProviderId(value: unknown): value is ProviderId {
 export interface ProviderInfo {
   id: ProviderId;
   label: string;
-  /** Necesita API key del usuario. */
   needsKey: boolean;
-  /** Dónde se consigue la key (para enlazarlo en la UI). */
   keyUrl?: string;
   keyPlaceholder?: string;
 }
@@ -47,7 +43,6 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   },
 };
 
-/** Cabeceras HTTP con la configuración del LLM. Viajan en cada petición; el servidor no las guarda. */
 export const LLM_HEADERS = {
   provider: "X-LLM-Provider",
   model: "X-LLM-Model",
@@ -55,7 +50,6 @@ export const LLM_HEADERS = {
   ollamaUrl: "X-Ollama-Url",
 } as const;
 
-/** Configuración que el navegador manda en cada petición. */
 export interface LlmConfig {
   provider: ProviderId;
   model: string;
@@ -63,19 +57,16 @@ export interface LlmConfig {
   ollamaUrl: string;
 }
 
-/** GET /api/health — estado del servidor, sin tocar ningún proveedor. */
 export interface HealthResponse {
   ok: boolean;
   version: string;
   providers: ProviderId[];
   default_provider: ProviderId;
   ollama_default_url: string;
-  /** Si el navegador puede indicar otro host de Ollama. */
   ollama_custom_url: boolean;
   max_upload_mb: number;
 }
 
-/** GET /api/models — modelos que el proveedor ofrece con esa key / ese host. */
 export interface ModelsResponse {
   provider: ProviderId;
   models: string[];

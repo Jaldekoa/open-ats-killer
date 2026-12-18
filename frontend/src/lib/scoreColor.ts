@@ -1,4 +1,3 @@
-/** Paleta de la nota ATS. */
 export function scoreColor(value: number): string {
   if (value > 90) return "#15803d";
   if (value >= 80) return "#4ade80";

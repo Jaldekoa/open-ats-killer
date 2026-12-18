@@ -1,12 +1,5 @@
-/**
- * Generador mínimo de PDFs para los tests: texto en posiciones fijas, líneas
- * y una imagen inline opcional. Así no hace falta versionar PDFs reales (que
- * suelen tener datos personales).
- */
-
 export interface PdfText {
   x: number;
-  /** Altura desde arriba de la página, en puntos (como `top` en pdfplumber). */
   top: number;
   text: string;
   size?: number;
@@ -22,7 +15,6 @@ export interface PdfLine {
 export interface PdfPageSpec {
   texts?: PdfText[];
   lines?: PdfLine[];
-  /** Rectángulos (x, top, ancho, alto) trazados con `re`. */
   rects?: [number, number, number, number][];
   image?: boolean;
 }
@@ -62,7 +54,6 @@ function pageStream(spec: PdfPageSpec): string {
 }
 
 export function makePdf(pages: PdfPageSpec[]): Uint8Array {
-  // 1: catálogo, 2: páginas, 3: fuente, luego (página, contenido) por cada página.
   const objects: string[] = [];
   const kids: number[] = [];
   objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
@@ -97,7 +88,6 @@ export function helloPdf(text = "Lucia Navarro Backend Engineer Python FastAPI P
   return makePdf([{ texts: [{ x: 50, top: 80, text, size: 12 }] }]);
 }
 
-/** Imita el «Guardar en PDF» de LinkedIn: barra izquierda (x<200) y cuerpo a la derecha. */
 export function linkedinLikePdf(): Uint8Array {
   const left: PdfText[] = [
     { x: 30, top: 60, text: "Contactar", size: 13 },
@@ -131,7 +121,6 @@ export function linkedinLikePdf(): Uint8Array {
   return makePdf([{ texts: [...left, ...right] }]);
 }
 
-/** Tabla de 3 filas × 2 columnas con rejilla dibujada. */
 export function tablePdf(): Uint8Array {
   const lines: PdfLine[] = [];
   for (const top of [100, 130, 160, 190]) lines.push({ x1: 50, top1: top, x2: 450, top2: top });
@@ -151,12 +140,10 @@ export function tablePdf(): Uint8Array {
   ]);
 }
 
-/** Un recuadro decorativo alrededor del nombre: no es una tabla. */
 export function boxedPdf(): Uint8Array {
   return makePdf([{ texts: [{ x: 60, top: 60, text: "Ana Perez" }], rects: [[50, 50, 300, 40]] }]);
 }
 
-/** Como los PDFs que exportaba el editor antes: solo una imagen, sin capa de texto. */
 export function imageOnlyPdf(): Uint8Array {
   return makePdf([{ image: true }, { image: true }]);
 }
@@ -165,7 +152,6 @@ export function imagePdf(): Uint8Array {
   return makePdf([{ texts: [{ x: 60, top: 60, text: "Ana Perez con foto" }], image: true }]);
 }
 
-/** CV a dos columnas con bastante texto en cada una. */
 export function twoColumnPdf(): Uint8Array {
   const texts: PdfText[] = [];
   for (let i = 0; i < 12; i++) {
@@ -175,7 +161,6 @@ export function twoColumnPdf(): Uint8Array {
   return makePdf([{ texts }]);
 }
 
-/** Barra lateral izquierda con skills cortas y cuerpo largo al lado. */
 export function sidebarPdf(): Uint8Array {
   const texts: PdfText[] = [];
   const skills = ["Python", "Docker", "Kafka", "SQL", "Git", "AWS", "Linux", "Go"];
@@ -186,7 +171,6 @@ export function sidebarPdf(): Uint8Array {
   return makePdf([{ texts }]);
 }
 
-/** Plantilla de una columna: empresa a la izquierda, fechas y ciudad alineadas a la derecha. */
 export function singleColumnWithDatesPdf(): Uint8Array {
   const texts: PdfText[] = [{ x: 240, top: 40, text: "Ana Perez Gomez", size: 18 }];
   for (let job = 0; job < 6; job++) {

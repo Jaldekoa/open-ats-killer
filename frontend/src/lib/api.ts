@@ -10,7 +10,6 @@ function payloadCV(cv: CVData): CVData {
   };
 }
 
-/** Añade la configuración del LLM (proveedor, modelo, key, host de Ollama) a la petición. */
 function withApiHeaders(init?: RequestInit): RequestInit {
   const headers = new Headers(init?.headers);
   for (const [name, value] of Object.entries(llmHeaders())) headers.set(name, value);
@@ -21,7 +20,6 @@ function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   return fetch(input, withApiHeaders(init));
 }
 
-/** En local el fallo típico es no haber arrancado el backend; desplegado, no aplica. */
 const UNREACHABLE = import.meta.env.DEV
   ? "No se pudo contactar con la API. ¿Está arrancado el backend (npm run dev)?"
   : "No se pudo contactar con la API. Revisa tu conexión y vuelve a intentarlo.";
@@ -31,7 +29,6 @@ async function readError(res: Response): Promise<string> {
     const data = await res.json();
     if (typeof data.detail === "string") return data.detail;
   } catch {
-    /* sin cuerpo JSON (p. ej. el proxy cortó la conexión) */
   }
   if (res.status === 504) {
     return "El modelo tardó demasiado. Prueba un modelo más rápido o vuelve a intentarlo.";
@@ -53,10 +50,6 @@ export async function fetchHealth(): Promise<HealthResponse> {
   return res.json();
 }
 
-/**
- * Modelos disponibles para una configuración que aún no se ha guardado
- * (la del diálogo «Proveedor de IA»).
- */
 export async function fetchModels(draft: {
   provider: ProviderId;
   apiKey?: string;

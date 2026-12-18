@@ -11,14 +11,12 @@ import { ApiError } from "../errors";
 import { runJsonPrompt, type LlmContext } from "../llm/context";
 import { computeStats, flattenSkills } from "../scoring/stats";
 
-/** Primer nombre del candidato, o «tú» si no hay. */
 export function firstName(fullName: string, fallback = "tú"): string {
   return fullName.trim().split(/\s+/)[0] || fallback;
 }
 
 const GREETING = /^Hola\s+[^\s,]+/u;
 
-/** El modelo a veces saluda a «María» o a «candidato»: se corrige con el nombre real. */
 export function fixGreeting(summary: string, fullName: string): string {
   const first = firstName(fullName, "");
   if (!first || !summary) return summary;
@@ -58,7 +56,6 @@ export function toBreakdown(r: LLMScoreResult): ScoreBreakdown {
   return { overall, keywords, format, experience, stack, label, summary };
 }
 
-/** Nota + estadísticas + skills (lo que antes era `_analyze_structured`). */
 export async function analyzeStructured(ctx: LlmContext, cv: CVData, signals: FormatSignals): Promise<AnalysisResult> {
   const stats = computeStats(cv, signals);
   const judged = await scoreCv(ctx, cv, signals, stats);

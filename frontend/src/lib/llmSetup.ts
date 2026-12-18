@@ -4,7 +4,6 @@ import { loadApiKey, loadPrefs, savePrefs, type LlmPrefs } from "./llmSettings";
 
 let healthPromise: Promise<HealthResponse> | null = null;
 
-/** `/api/health` una vez por página. */
 export function getHealth(): Promise<HealthResponse> {
   healthPromise ??= fetchHealth().catch((err) => {
     healthPromise = null;
@@ -26,11 +25,6 @@ export function readiness(prefs: LlmPrefs = loadPrefs()): Readiness {
   return { ready: true };
 }
 
-/**
- * Primera visita: usa el proveedor por defecto del servidor y, si es Ollama
- * (o ya hay key), elige el modelo recomendado sin preguntar. Así en local
- * todo funciona como antes: abrir y subir el CV.
- */
 export async function ensureDefaults(): Promise<void> {
   const health = await getHealth();
   const prefs = loadPrefs();
@@ -54,7 +48,6 @@ export async function ensureDefaults(): Promise<void> {
         changed = true;
       }
     } catch {
-      /* sin modelos (Ollama apagado, key mala…): el diálogo lo explicará */
     }
   }
   if (changed) savePrefs(prefs);

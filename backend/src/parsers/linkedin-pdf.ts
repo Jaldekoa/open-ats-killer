@@ -2,7 +2,6 @@ import { decodeEntities } from "./docx";
 import { parsePdf } from "./pdf";
 import { groupLines, readPdfLayout, runWords, type PdfWord } from "./pdf-layout";
 
-/** Frontera entre la barra izquierda y el cuerpo en el PDF «Guardar en PDF» de LinkedIn (puntos). */
 const SPLIT_X = 200;
 const Y_TOL = 3.5;
 const PAGE_RE = /^Page\s+\d+\s+of\s+\d+\s*$/i;
@@ -27,12 +26,6 @@ const LEFT_HEADERS: Record<string, string> = {
   certificaciones: "certificaciones",
 };
 
-/**
- * Reconstruye el PDF oficial de LinkedIn por columnas.
- *
- * El extractor por defecto mezcla la barra izquierda (aptitudes, certificados)
- * con el extracto. Aquí van en bloques etiquetados para el modelo.
- */
 export async function parseLinkedInPdf(data: Uint8Array): Promise<string> {
   const { left, right } = await columnLines(data);
   if (right.length < 4) {

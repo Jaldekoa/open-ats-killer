@@ -1,21 +1,10 @@
-/**
- * Configuración del proveedor de IA en el navegador.
- *
- * - Proveedor, modelos y host de Ollama: `localStorage` (no son secretos).
- * - API keys: `sessionStorage` por defecto (se borran al cerrar la pestaña);
- *   solo pasan a `localStorage` si el usuario marca «Recordar en este navegador».
- *
- * Nada de esto se guarda en el servidor: viaja en cabeceras en cada petición.
- */
 import { LLM_HEADERS, PROVIDER_IDS, isProviderId, type ProviderId } from "@open-ats-killer/shared";
 
 const PREFS_KEY = "ats-killer:llm";
 const KEYS_KEY = "ats-killer:llm-keys";
 const LEGACY_MODEL_KEY = "ats-killer:ollama-model";
 
-/** Se emite en `window` cuando cambia la configuración. */
 export const LLM_CHANGED_EVENT = "ats-killer:llm-changed";
-/** Se emite para abrir el diálogo «Proveedor de IA» desde cualquier isla. */
 export const OPEN_PROVIDER_EVENT = "ats-killer:open-provider";
 
 export interface LlmPrefs {
@@ -59,7 +48,6 @@ export function loadPrefs(): LlmPrefs {
     const m = raw.models?.[id];
     if (typeof m === "string" && m) prefs.models[id] = m;
   }
-  // Migración: antes solo existía el modelo de Ollama.
   const legacy = localStorage.getItem(LEGACY_MODEL_KEY);
   if (legacy && !prefs.models.ollama) prefs.models.ollama = legacy;
   return prefs;
@@ -84,7 +72,6 @@ function notify() {
 export function savePrefs(prefs: LlmPrefs): void {
   localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   localStorage.removeItem(LEGACY_MODEL_KEY);
-  // Si se desmarca «recordar», las keys salen de localStorage y quedan solo en la sesión.
   const keys = loadKeys();
   writeKeys(keys, prefs.remember);
   notify();
@@ -105,14 +92,12 @@ export function saveApiKey(provider: ProviderId, key: string, remember: boolean)
   notify();
 }
 
-/** Borra todas las keys guardadas (sesión y persistentes). */
 export function forgetApiKeys(): void {
   sessionStorage.removeItem(KEYS_KEY);
   localStorage.removeItem(KEYS_KEY);
   notify();
 }
 
-/** Cabeceras `X-LLM-*` para la petición actual. */
 export function llmHeaders(): Record<string, string> {
   const prefs = loadPrefs();
   const provider = prefs.provider;

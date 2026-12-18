@@ -19,7 +19,6 @@ async function getJson(url: string, headers: Record<string, string>, cfg: LlmCon
       const m = typeof body.error === "string" ? body.error : body.error?.message;
       if (m) message = m;
     } catch {
-      /* cuerpo no JSON */
     }
     throw providerError(Object.assign(new Error(message), { status: res.status }), cfg);
   }
@@ -31,13 +30,10 @@ export function normalizeOllamaTag(tag: string): string {
   return t.endsWith(":latest") ? t.slice(0, -":latest".length) : t;
 }
 
-/** Ordena por versión numérica descendente (`gemini-2.5-flash` > `gemini-2.0-flash`). */
 function byVersionDesc(a: string, b: string): number {
   const v = (s: string) => Number.parseFloat(/(\d+(?:\.\d+)?)/.exec(s)?.[1] ?? "0");
   return v(b) - v(a);
 }
-
-// ---------- por proveedor ----------
 
 async function anthropicModels(cfg: LlmConfig): Promise<ModelsResponse> {
   const body = (await getJson(
@@ -45,7 +41,6 @@ async function anthropicModels(cfg: LlmConfig): Promise<ModelsResponse> {
     { "x-api-key": cfg.apiKey, "anthropic-version": "2023-06-01" },
     cfg,
   )) as { data?: { id: string }[] };
-  // La API devuelve primero los más recientes.
   const models = (body.data ?? []).map((m) => m.id).filter(Boolean);
   const recommended = models.find((m) => m.includes("sonnet")) ?? models[0] ?? "";
   return { provider: "anthropic", models, recommended };
@@ -99,7 +94,6 @@ async function ollamaModels(cfg: LlmConfig, settings: Settings): Promise<ModelsR
   return { provider: "ollama", models, recommended };
 }
 
-/** Pregunta al proveedor qué modelos hay con esta key (o en este Ollama). */
 export async function listModels(cfg: LlmConfig, settings: Settings): Promise<ModelsResponse> {
   const result =
     cfg.provider === "anthropic"

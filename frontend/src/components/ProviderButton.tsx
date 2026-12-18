@@ -6,7 +6,6 @@ import ProviderDialog from "./ProviderDialog";
 
 const SHORT: Record<string, string> = { anthropic: "Claude", openai: "OpenAI", google: "Gemini", ollama: "Ollama" };
 
-/** Botón de la cabecera: muestra el modelo activo y abre el diálogo «Proveedor de IA». */
 export default function ProviderButton() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [open, setOpen] = useState(false);
@@ -34,7 +33,6 @@ export default function ProviderButton() {
     };
   }, []);
 
-  // En el render del servidor no hay localStorage: se pinta igual que antes de hidratar.
   const prefs = mounted ? loadPrefs() : { provider: "" as const, models: {}, ollamaUrl: "", remember: false };
   const state = mounted ? readiness(prefs) : { ready: false as const, reason: "" };
   const provider = prefs.provider;

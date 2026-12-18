@@ -7,7 +7,6 @@ import type {
   ProjectItem,
 } from "@open-ats-killer/shared";
 
-// Los tipos de datos viven en `shared/` (schemas Zod comunes con el backend).
 export type {
   AnalysisResult,
   AnalysisStats,

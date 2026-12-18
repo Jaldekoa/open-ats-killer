@@ -35,7 +35,6 @@ const SCORE = {
   skills_detected: ["FastAPI", "Python"],
 };
 
-/** App con un modelo falso que devuelve `responses` en orden. Guarda la config recibida. */
 function appWith(responses: unknown[], s: Settings = settings) {
   const seen: LlmConfig[] = [];
   const app = createApp({
