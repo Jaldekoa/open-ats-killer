@@ -28,11 +28,13 @@ body {
   min-height: 100svh;
 }
 
-input,
-textarea,
-select,
-button {
-  font: inherit;
+@layer base {
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
 }
 
 ::selection {

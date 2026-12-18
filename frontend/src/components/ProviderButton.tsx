@@ -53,9 +53,7 @@ export default function ProviderButton() {
         onClick={() => setOpen(true)}
         disabled={!health}
         title={state.ready ? `Proveedor de IA: ${provider ? PROVIDERS[provider].label : ""}` : state.reason}
-        className={`flex max-w-56 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
-          state.ready && !apiDown ? "border-line text-ink hover:border-blue" : "border-orange/40 bg-orange/10 text-orange"
-        }`}
+        className="flex max-w-60 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted transition hover:text-ink disabled:opacity-60 sm:text-xs"
       >
         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${state.ready && !apiDown ? "bg-teal" : "bg-orange"}`} />
         <span className="truncate">{label}</span>
