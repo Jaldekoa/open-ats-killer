@@ -161,6 +161,7 @@ En local, las variables van en `.env` (todas documentadas en [`.env.example`](.e
 | `OLLAMA_MODEL` | `qwen2.5:7b` | Modelo de Ollama preseleccionado |
 | `MAX_UPLOAD_MB` | `5` | Tope de subida |
 | `MAX_CHARS` | `14000` | Caracteres del CV u oferta que se mandan al modelo |
+| `SITE_URL` | `https://open-ats-killer.jaldekoa.workers.dev` | Solo en el build de la web: dominio público para la URL canónica, el sitemap y la imagen al compartir en redes. Si despliegas un fork, ponlo como variable `SITE_URL` en GitHub (*Settings → Secrets and variables → Actions → Variables*). |
 
 ### Prompts
 
