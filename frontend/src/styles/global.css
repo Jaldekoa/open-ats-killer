@@ -114,3 +114,16 @@ body {
     display: none !important;
   }
 }
+
+.site-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-menu .menu-close,
+.site-menu[open] .menu-open {
+  display: none;
+}
+
+.site-menu[open] .menu-close {
+  display: block;
+}

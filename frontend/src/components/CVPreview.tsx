@@ -24,7 +24,7 @@ export default function CVPreview({
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
-    const fit = () => setScale(Math.min(1, Math.max(0.38, (el.clientWidth - 16) / A4_WIDTH_PX)));
+    const fit = () => setScale(Math.min(1, Math.max(0.25, (el.clientWidth - 16) / A4_WIDTH_PX)));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -86,11 +86,11 @@ export default function CVPreview({
         <CVDocument cv={cv} foto={foto} lang={lang} />
       </article>
       <div ref={frame} className="flex justify-center overflow-auto bg-transparent p-2">
-        <div style={{ height: stackH * scale, width: A4_WIDTH_PX * scale }} className="relative">
+        <div style={{ height: stackH * scale, width: A4_WIDTH_PX * scale }} className="relative overflow-hidden">
           <div
             ref={stackRef}
             className="origin-top"
-            style={{ transform: `scale(${scale})`, transformOrigin: "top center", width: A4_WIDTH_PX }}
+            style={{ transform: `scale(${scale})`, transformOrigin: "top left", width: A4_WIDTH_PX }}
           />
         </div>
       </div>

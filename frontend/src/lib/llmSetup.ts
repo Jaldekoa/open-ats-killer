@@ -2,13 +2,30 @@ import { PROVIDERS, type HealthResponse, type ProviderId } from "@open-ats-kille
 import { fetchHealth, fetchModels } from "./api";
 import { loadApiKey, loadPrefs, savePrefs, type LlmPrefs } from "./llmSettings";
 
+const HEALTH_KEY = "ats-killer:health";
 let healthPromise: Promise<HealthResponse> | null = null;
 
+export function cachedHealth(): HealthResponse | null {
+  try {
+    const raw = sessionStorage.getItem(HEALTH_KEY);
+    return raw ? (JSON.parse(raw) as HealthResponse) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getHealth(): Promise<HealthResponse> {
-  healthPromise ??= fetchHealth().catch((err) => {
-    healthPromise = null;
-    throw err;
-  });
+  healthPromise ??= fetchHealth()
+    .then((h) => {
+      try {
+        sessionStorage.setItem(HEALTH_KEY, JSON.stringify(h));
+      } catch {}
+      return h;
+    })
+    .catch((err) => {
+      healthPromise = null;
+      throw err;
+    });
   return healthPromise;
 }
 

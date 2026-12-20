@@ -152,7 +152,7 @@ export default function EditorApp() {
       </div>
 
       <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 lg:grid-cols-[minmax(340px,460px)_minmax(0,1fr)]">
-        <div>
+        <div id="campos" className="min-w-0 scroll-mt-4">
           <div className="mb-3 flex items-center justify-between text-xs text-muted">
             <span>
               {stats.words} palabras · {sheetPages} página{sheetPages === 1 ? "" : "s"}
@@ -236,11 +236,25 @@ export default function EditorApp() {
           />
         </div>
 
-        <div className={sheetPages <= 1 ? "lg:sticky lg:top-4 lg:self-start" : "lg:self-start"}>
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Vista previa</p>
+        <div
+          id="vista-previa"
+          className={`min-w-0 scroll-mt-4 ${sheetPages <= 1 ? "lg:sticky lg:top-4 lg:self-start" : "lg:self-start"}`}
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">Vista previa</p>
+            <a href="#campos" className="text-[11px] font-semibold text-blue lg:hidden">
+              ↑ Volver a los campos
+            </a>
+          </div>
           <CVPreview cv={data.cv} foto={foto} lang={lang} onPageCount={setSheetPages} />
         </div>
       </div>
+      <a
+        href="#vista-previa"
+        className="no-print fixed bottom-4 right-4 z-30 rounded-full bg-navy px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-navy/20 lg:hidden"
+      >
+        Ver vista previa
+      </a>
     </div>
   );
 }
