@@ -125,7 +125,7 @@ export default function EditorApp() {
   }
 
   if (!ready || !data) {
-    return <div className="grid min-h-[50vh] place-items-center text-sm text-muted">Cargando editor…</div>;
+    return <div className="min-h-[60vh]" aria-busy="true" />;
   }
 
   const stats = computeStats(data.cv);

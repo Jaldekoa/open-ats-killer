@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { CV_SHEET_CSS } from "../lib/cvSheetCss";
 import { A4_HEIGHT_PX, A4_WIDTH_PX, PAGE_GAP_PX, paginateSheet, waitForImages } from "../lib/paginate";
 import type { CVData, CvLang } from "../lib/types";
@@ -21,7 +21,7 @@ export default function CVPreview({
   const [scale, setScale] = useState(0.62);
   const [stackH, setStackH] = useState(A4_HEIGHT_PX);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = frame.current;
     if (!el) return;
     const fit = () => setScale(Math.min(1, Math.max(0.25, (el.clientWidth - 16) / A4_WIDTH_PX)));

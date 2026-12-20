@@ -17,7 +17,7 @@ export default function MatchReport() {
     setData(stored);
   }, []);
 
-  if (!data) return <div className="py-24 text-center text-sm text-muted">Cargando…</div>;
+  if (!data) return <div className="min-h-[60vh]" aria-busy="true" />;
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-10">

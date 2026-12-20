@@ -96,8 +96,19 @@ export function downloadMarkdown(cv: CVData): void {
   URL.revokeObjectURL(url);
 }
 
-const FONT_HREF =
-  "https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap";
+function pageFontFaces(): string {
+  const rules: string[] = [];
+  for (const sheet of Array.from(document.styleSheets)) {
+    let list: CSSRuleList;
+    try {
+      list = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    for (const rule of Array.from(list)) if (rule instanceof CSSFontFaceRule) rules.push(rule.cssText);
+  }
+  return rules.join("\n");
+}
 
 export const PRINT_CSS = `
 @page { size: A4; margin: 0; }
@@ -133,8 +144,7 @@ export async function downloadPDF(cv: CVData): Promise<void> {
     idoc.write(`<!doctype html><html lang="es"><head>
       <meta charset="utf-8" />
       <title>${escapeHtml(name)}</title>
-      <link rel="stylesheet" href="${FONT_HREF}" />
-      <style>${CV_SHEET_CSS} ${PRINT_CSS}</style>
+      <style>${pageFontFaces()} ${CV_SHEET_CSS} ${PRINT_CSS}</style>
     </head><body></body></html>`);
     idoc.close();
 

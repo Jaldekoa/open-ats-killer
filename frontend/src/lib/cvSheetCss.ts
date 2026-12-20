@@ -5,7 +5,7 @@ export const CV_SHEET_CSS = `
   padding: 14mm 16mm;
   background: #ffffff;
   color: #111111;
-  font-family: "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-family: "Source Sans 3 Variable", "Source Sans 3", "Segoe UI", Helvetica, Arial, sans-serif;
   font-size: 12.5px;
   line-height: 1.4;
   letter-spacing: 0;

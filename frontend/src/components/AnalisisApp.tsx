@@ -29,7 +29,7 @@ export default function AnalisisApp() {
   }, []);
 
   if (!data) {
-    return <div className="py-24 text-center text-sm text-muted">Cargando informe…</div>;
+    return <div className="min-h-[60vh]" aria-busy="true" />;
   }
 
   const name = (data.cv.personalInfo?.nombre || "").trim().split(/\s+/)[0] || "tú";
